@@ -66,6 +66,11 @@ entity RMAPTargetIPDecoder is
         -- RMAP Transaction information                               
         rmapLogicalAddressOut    : out std_logic_vector(7 downto 0);
         rmapKeyOut               : out std_logic_vector(7 downto 0);
+        -- ECSS-E-ST-50-52C 5.3.3.4.8/5.4.3.4.8/5.5.3.4.8: complete header information
+        rmapInstructionOut             : out std_logic_vector(7 downto 0);
+        rmapInitiatorLogicalAddressOut : out std_logic_vector(7 downto 0);
+        rmapTransactionIDOut           : out std_logic_vector(15 downto 0);
+        rmapExtendedAddressOut         : out std_logic_vector(7 downto 0);
         -- RMAP Transaction control
         requestAuthorization     : out std_logic;
         authorizeIn              : in  std_logic;
@@ -109,6 +114,8 @@ architecture behavioral of RMAPTargetIPDecoder is
     signal iReceiveData        : std_logic_vector (7 downto 0);
     signal iReceiveFIFOReady   : std_logic;
 
+    signal iRMAPInstruction           : std_logic_vector (7 downto 0);
+    signal iZeroDataLength            : std_logic;
     signal iRMAPCommand               : std_logic_vector (3 downto 0);
     signal iRMAPCommand2              : std_logic_vector (3 downto 0);
     signal iReplyAddressSize          : std_logic_vector (1 downto 0);
@@ -163,21 +170,7 @@ architecture behavioral of RMAPTargetIPDecoder is
     signal iReplyDataSet             : std_logic;
     signal iReplySpaceWireAddressSet : std_logic;
 
-    component RMAPTargetIPBufferFIFO8x2kXilinx is
-        port (
-            clock       : in  std_logic;
-            dataIn      : in  std_logic_vector (7 downto 0);
-            readEnable  : in  std_logic;
-            reset       : in  std_logic;
-            writeEnable : in  std_logic;
-            dataCount   : out std_logic_vector (10 downto 0);
-            dataOut     : out std_logic_vector (7 downto 0);
-            empty       : out std_logic;
-            full        : out std_logic
-            );
-    end component;
-
-    component RMAPTargetIPBufferFIFO8x2kAltera is
+    component RMAPTargetIPBufferFIFO8x2k is
         port (
             clock       : in  std_logic;
             dataIn      : in  std_logic_vector (7 downto 0);
@@ -210,15 +203,7 @@ architecture behavioral of RMAPTargetIPDecoder is
     signal iWriteBufferClear       : std_logic;
     signal iWriteBufferReset       : std_logic;
 
-    component RMAPTargetIPCRCRomXilinx is
-        port (
-            clock   : in  std_logic;
-            address : in  std_logic_vector (8 downto 0);
-            dataOut : out std_logic_vector (7 downto 0)
-            );
-    end component;
-
-    component RMAPTargetIPCRCRomAltera is
+    component RMAPTargetIPCRCRom is
         port (
             clock   : in  std_logic;
             address : in  std_logic_vector (8 downto 0);
@@ -264,6 +249,10 @@ begin
 
     iRMAPInvalidCommand <= '1' when ((iRMAPCommand(3) = '0' and iRMAPCommand(1) = '0') or iRMAPCommand = "0110") else '0';
 
+    -- Data Length 0 is valid for all commands (ECSS-E-ST-50-52C 5.3.1.12, 5.4.1.12,
+    -- 5.5.1.12 d): no memory access is made, only the reply is generated.
+    iZeroDataLength <= '1' when iRMAPDataLength = x"000000" else '0';
+
     ----------------------------------------------------------------------
     -- latch the RMAP Header information before deliver to the user module.
     ----------------------------------------------------------------------
@@ -275,6 +264,10 @@ begin
             rmapCommand           <= (others => '0');
             rmapLogicalAddressOut <= (others => '0');
             rmapKeyOut            <= (others => '0');
+            rmapInstructionOut             <= (others => '0');
+            rmapInitiatorLogicalAddressOut <= (others => '0');
+            rmapTransactionIDOut           <= (others => '0');
+            rmapExtendedAddressOut         <= (others => '0');
             --
             requestAuthorization  <= '0';
             --
@@ -288,6 +281,10 @@ begin
             rmapCommand           <= iRMAPCommand;
             rmapLogicalAddressOut <= iTargetLogicalAddress;
             rmapKeyOut            <= iRmapKey;
+            rmapInstructionOut             <= iRMAPInstruction;
+            rmapInitiatorLogicalAddressOut <= iInitiatorLogicalAddress;
+            rmapTransactionIDOut           <= iTransactionID;
+            rmapExtendedAddressOut         <= iExtendedAddress;
             --
             requestAuthorization  <= iRequestAuthorization;
             --
@@ -347,7 +344,8 @@ begin
             -----------------------------------------------
             -- Error Indication
             -----------------------------------------------
-            if (commandState = commandStateDataEOP or commandState = commandStateData) then
+            if (commandState = commandStateDataEOP or commandState = commandStateData or
+                commandState = commandStateDataCRC) then
                 iAuthorized <= '1';
             end if;
             
@@ -389,13 +387,13 @@ begin
         elsif (clock'event and clock = '1') then
 
             ----------------------------------------------------------------------
-            -- If RMAP packet can be handle with the RMAP Target IP core, 
-            -- request the access permission to user module.
+            -- ECSS-E-ST-50-52C 5.3.3.4.8 / 5.3.3.5.1: the header information is
+            -- passed to the user application, and authorisation requested, only
+            -- after the header CRC has been checked and the command found valid
+            -- and executable (commandStateAuthorization).
             ----------------------------------------------------------------------
-            if (commandState = commandStateHeaderCRC) then
-                if (iCommandCheckOK = '1') then
-                    iRequestAuthorization <= '1';
-                end if;
+            if (commandState = commandStateAuthorization) then
+                iRequestAuthorization <= '1';
             else
                 iRequestAuthorization <= '0';
             end if;
@@ -406,7 +404,8 @@ begin
             ----------------------------------------------------------------------
             if (iRMAPCommand (3 downto 0) = "0111") then
                 if (iRMAPDataLength = 8 or iRMAPDataLength = 6 or
-                    iRMAPDataLength = 4 or iRMAPDataLength = 2) then
+                    iRMAPDataLength = 4 or iRMAPDataLength = 2 or
+                    iRMAPDataLength = 0) then  -- 0 is valid (5.5.1.12 d)
                     iReadModifyWriteLengthNG <= '0';
                 else
                     iReadModifyWriteLengthNG <= '1';
@@ -427,7 +426,7 @@ begin
 
                 if (gBusWidth = 16) then  --16bit Bus               
                     if (iDataLength = x"000000")then     --0byte Access
-                        iCommandCheckNG <= '1';
+                        iCommandCheckOK <= '1';  -- no memory access (Data Length 0 is valid)
                     elsif (iDataLength = x"000001")then  --1byte Access
                         iCommandCheckOK <= '1';
                     elsif (iDataLength(0) = '0') then    --(2*N)byte Access
@@ -443,7 +442,7 @@ begin
 
                 if (gBusWidth = 32) then  --32bit Bus                     
                     if (iDataLength = x"000000")then             --0byte Access
-                        iCommandCheckNG <= '1';
+                        iCommandCheckOK <= '1';  -- no memory access (Data Length 0 is valid)
                     elsif (iDataLength = x"000001")then          --1byte Access
                         iCommandCheckOK <= '1';
                     elsif (iDataLength = x"000002")then          --2byte Access
@@ -636,19 +635,24 @@ begin
                             iReplyAddressFieldCount   <= (others => '0');
                             iReplyAddressAvailable    <= '0';
                             iReplyAddressFieldReceive <= 0;
+                            iRMAPInstruction          <= iReceiveData;
 
                             if (iReceiveData (7 downto 6) = "01") then
                                 -- command packet
                                 commandState <= commandStateKey;
                             else
-                                -- unused RMAP Packet or Reply Packet
                                 iErrorCode <= x"02";
-                                if (iReceiveData(3) = '1') then
-                                    commandState <= commandStateKey;  -- ack=1 then continue
+                                if (iReceiveData(7) = '1' and iReceiveData(3) = '1') then
+                                    -- Unused packet type (0b10/0b11) with reply bit set:
+                                    -- parse the header to send an "unused RMAP packet type"
+                                    -- reply (5.3.3.4.6 c). The command is never executed.
+                                    commandState <= commandStateKey;
                                 else
-                                    commandState <= commandStateWaitEOP;  -- else discard
+                                    -- Reply packet (0b00), or unused type without reply:
+                                    -- discard silently (no reply, avoids reply loops).
+                                    commandState <= commandStateWaitEOP;
                                 end if;
-                                
+
                             end if;
                         else
                             -- Incomplete packet (too short to interpret)
@@ -712,9 +716,15 @@ begin
                                 iReplyAddressFieldReceive                <= iReplyAddressFieldReceive + 1;
 
                             elsif (iReceiveData /= x"00") then
-                                -- Leading bytes with the value 0x00 in the Reply Address field shall beignored.              
+                                -- Leading bytes with the value 0x00 in the Reply Address field shall beignored.
                                 iReplyAddressAvailable                   <= '1';
                                 iReplyAddress(iReplyAddressFieldReceive) <= iReceiveData;
+                                iReplyAddressFieldReceive                <= iReplyAddressFieldReceive + 1;
+
+                            elsif (iReplyAddressSize = "01" and iReplyAddressFieldCount = "11") then
+                                -- ECSS-E-ST-50-52C 5.1.6 d: a Reply Address of all zeros
+                                -- is sent as a single 0x00 byte.
+                                iReplyAddress(iReplyAddressFieldReceive) <= x"00";
                                 iReplyAddressFieldReceive                <= iReplyAddressFieldReceive + 1;
                             end if;
 
@@ -869,7 +879,13 @@ begin
                             if (iCommandCRC = iReceiveData) then
                                 iDataCount <= (0 => '1', others => '0');
 
-                                if (iRMAPInvalidCommand = '1') then  --Invalid_Command
+                                if (iErrorCode /= x"00") then
+                                    -- Unused packet type with reply bit set (5.3.3.4.6):
+                                    -- never executed, reply with error 2.
+                                    commandState <= commandStateWaitEOP;
+                                    iErrorReply  <= '1';
+
+                                elsif (iRMAPInvalidCommand = '1') then  --Invalid_Command
                                     iErrorCode   <= x"02";
                                     commandState <= commandStateWaitEOP;
                                     iErrorReply  <= '1';
@@ -880,39 +896,12 @@ begin
                                     commandState <= commandStateWaitEOP;
                                     iErrorReply  <= '1';
 
-                                elsif (rejectIn = '1') then  --Internal Bus Access denied by user
-                                    iErrorCode   <= replyStatusIn;  --ReplyStatus from UserModule
-                                    commandState <= commandStateWaitEOP;
-                                    iErrorReply  <= '1';
-
-                                elsif (iReadModifyWriteLengthNG = '1') then  --Data Lenfth is not supported.
-                                    iErrorCode   <= x"0B";
-                                    commandState <= commandStateWaitEOP;
-                                    iErrorReply  <= '1';
-                                    
-                                elsif (authorizeIn = '1') then  --Internal Bus Access allowed by the user
-                                    
-                                    iAfterHeaderCRC <= '1';
-                                    
-                                    if (iRMAPCommand (3 downto 1) = "001") then  --Read_Command 
-                                        commandState <= commandStateDataEOP;
-                                    end if;
-
-                                    if (iRMAPCommand (3 downto 2) = "10") then  --Write_Command  No_Verify
-                                        iBusAccessStart   <= '1';
-                                        iBusAccessStarted <= '1';
-                                        commandState      <= commandStateData;
-                                    end if;
-
-                                    if (iRMAPCommand (3 downto 2) = "11") then  --Write_Command  Use_Verify
-                                        commandState <= commandStateData;
-                                    end if;
-
-                                    if (iRMAPCommand (3 downto 0) = "0111") then  --RMW_Command  Use_Verify
-                                        commandState <= commandStateData;
-                                    end if;
+                                else
+                                    -- Header valid: ask the user application (see
+                                    -- commandStateAuthorization below the case statement).
+                                    commandState <= commandStateAuthorization;
                                 end if;
-                                
+
                             else  -- ECSS-E-ST-50-11C Header CRC error 6.4.3.4.5/6.5.3.4.5/6.6.3.4.5 
                                 -- no action, no reply 
                                 iErrorCode   <= x"01";
@@ -936,6 +925,9 @@ begin
                     when commandStateData =>
 
                         iAfterHeaderCRC <= '0';
+                        -- ECSS-E-ST-50-52C 5.3.3.6.6/5.3.3.6.11/5.5.3.4.11: an early EOP
+                        -- directly after the header is answered with an "early EOP"
+                        -- reply; only an EEP at that point is not answered (5.3.3.4.3).
 
                         -- if read-modefy-write ... else write ...
                         if (iRMAPCommand (3 downto 2) = "01") then
@@ -969,7 +961,7 @@ begin
                                 --If an EEP is received immediately after the complete header 
                                 --including header CRC has been received the target shall:Not send a reply packet
                                 ----------------------------------------------------------------------
-                                if (iAfterHeaderCRC = '0') then 
+                                if (iReceiveData(0) = '0' or iAfterHeaderCRC = '0') then  -- EOP always, EEP not directly after header
                                     iErrorReply <= '1';
                                 end if;
 
@@ -1016,7 +1008,7 @@ begin
                                 --If an EEP is received immediately after the complete header 
                                 --including header CRC has been received the target shall:Not send a reply packet
                                 ----------------------------------------------------------------------
-                                if (iAfterHeaderCRC = '0') then 
+                                if (iReceiveData(0) = '0' or iAfterHeaderCRC = '0') then  -- EOP always, EEP not directly after header
                                     iErrorReply <= '1';
                                 end if;
                             end if;
@@ -1027,16 +1019,25 @@ begin
                     -- Compare received data and calculated CRC in a module.
                     ----------------------------------------------------------------------
                     when commandStateDataCRC =>
+                        iAfterHeaderCRC <= '0';  -- reached directly from the header when Data Length = 0
                         if (iReceiveControlFlag = '0') then
                             if (iCommandCRC = iReceiveData) then
                                 commandState <= commandStateDataEOP;
                             else
                                 -- data crc error
-                                iErrorCode        <= x"04";
-                                iBusAccessStop    <= '1';
-                                iBusAccessStarted <= '0';
-                                iWriteBufferClear <= '1';
-                                commandState      <= commandStateDataEOP;
+                                iErrorCode   <= x"04";
+                                commandState <= commandStateDataEOP;
+                                if (iRMAPCommand (3 downto 2) /= "10") then
+                                    -- Verified write / RMW: nothing has been written yet.
+                                    iBusAccessStop    <= '1';
+                                    iBusAccessStarted <= '0';
+                                    iWriteBufferClear <= '1';
+                                end if;
+                                -- Unverified write: all Data Length bytes are already in the
+                                -- write buffer and are transferred to memory; the error is
+                                -- reported afterwards (5.3.3.6.10 NOTE 1). This byte may also
+                                -- be extra data ("too much data", 5.3.3.6.12: write Data
+                                -- Length bytes), which is only known at the next character.
                             end if;
                         else
                             if (iReceiveData(0) = '0') then  -- Early EOP
@@ -1047,7 +1048,9 @@ begin
                             iBusAccessStop    <= '1';
                             iBusAccessStarted <= '0';
                             iWriteBufferClear <= '1';
-                            iErrorReply       <= '1';
+                            if (iReceiveData(0) = '0' or iAfterHeaderCRC = '0') then  -- no reply for EEP directly after header
+                                iErrorReply <= '1';
+                            end if;
                             commandState      <= commandStateIdle;
                         end if;
 
@@ -1066,7 +1069,13 @@ begin
                             iErrorReply  <= '1';
                             commandState <= commandStateWaitEOP;
                         else
-                            if (iErrorCode /= x"00") then  --4(data crc error) or 2(unused RMAP Packet Type or Command Code)
+                            if (iErrorCode /= x"00" and iRMAPCommand (3 downto 2) = "10") then
+                                -- Unverified write with data CRC error: let the transfer of
+                                -- the data complete, the reply (status 4) is sent by
+                                -- commandStateWaitBusAccessEnd afterwards (5.3.3.6.10).
+                                null;
+
+                            elsif (iErrorCode /= x"00") then  --4(data crc error)
                                 iErrorReply <= '1';
                                 if (iRMAPCommand (3 downto 2) = "01" or iRMAPCommand (3) = '1') then
                                     --RMW_Command or Write_Command
@@ -1074,9 +1083,16 @@ begin
                                     iBusAccessStarted <= '0';
                                     iWriteBufferClear <= '1';
                                 end if;
-                                
+
                             elsif (iReceiveData(0) = '0') then  -- Receive EOP
-                                if (iRMAPCommand (3 downto 2) = "11" or iRMAPCommand (3) = '0') then
+                                if (iZeroDataLength = '1') then
+                                    -- Data Length 0: no memory access. Read and RMW replies
+                                    -- (with no data) are started here; write replies by
+                                    -- commandStateWaitBusAccessEnd.
+                                    if (iRMAPCommand (3) = '0') then
+                                        iErrorReply <= '1';  -- starts the reply, status 0
+                                    end if;
+                                elsif (iRMAPCommand (3 downto 2) = "11" or iRMAPCommand (3) = '0') then
                                     --Write_Command With_Verify or Read_Command
                                     iBusAccessStart   <= '1';
                                     iBusAccessStarted <= '1';
@@ -1124,7 +1140,47 @@ begin
                 iWriteBufferClear       <= '0';
                 iBusAccessStart         <= '0';
                 iErrorReply             <= '0';
-                
+
+            end if;
+
+            ----------------------------------------------------------------------
+            -- ECSS-E-ST-50-52C 5.3.3.5 / 5.4.3.5 / 5.5.3.5 Authorisation.
+            -- Entered only after a correct header CRC and a valid, executable
+            -- command; requestAuthorization is high in this state. No receive
+            -- data is read here (see receiveFIFOStateIdle).
+            -- Placed after the block above so that its default assignments do not
+            -- override the pulses set here.
+            ----------------------------------------------------------------------
+            if (commandState = commandStateAuthorization) then
+                if (rejectIn = '1') then  --Internal Bus Access denied by user
+                    iErrorCode   <= replyStatusIn;  --ReplyStatus from UserModule
+                    iErrorReply  <= '1';
+                    commandState <= commandStateWaitEOP;
+
+                elsif (iReadModifyWriteLengthNG = '1') then  --RMW Data Length error
+                    iErrorCode   <= x"0B";
+                    iErrorReply  <= '1';
+                    commandState <= commandStateWaitEOP;
+
+                elsif (authorizeIn = '1') then  --Internal Bus Access allowed by the user
+                    iAfterHeaderCRC <= '1';
+
+                    if (iRMAPCommand (3) = '0' and iRMAPCommand (2) = '0') then  --Read_Command
+                        commandState <= commandStateDataEOP;
+
+                    elsif (iZeroDataLength = '1') then
+                        -- Write or RMW with Data Length 0: only the data CRC follows.
+                        commandState <= commandStateDataCRC;
+
+                    elsif (iRMAPCommand (3 downto 2) = "10") then  --Write_Command  No_Verify
+                        iBusAccessStart   <= '1';
+                        iBusAccessStarted <= '1';
+                        commandState      <= commandStateData;
+
+                    else  --Write_Command Use_Verify, RMW_Command
+                        commandState <= commandStateData;
+                    end if;
+                end if;
             end if;
         end if;
     end process;
@@ -1135,29 +1191,12 @@ begin
 --------------------------------------------------------------------------------
     iCommandCRCRomAddress <= cRMAPCRCRevision & iCommandCRCRomAddressBuffer;
 
-----------------------------------------------------------------------
--- Xilinx
-----------------------------------------------------------------------
-    receiveCRCRomXilinx : if cUseDevice = 1 generate
-        receiveCRCRom : RMAPTargetIPCRCRomXilinx
-            port map (
-                clock   => clock,
-                address => iCommandCRCRomAddress,
-                dataOut => commandCRCRomOut
-                );
-    end generate;
-
-----------------------------------------------------------------------
--- Altera
-----------------------------------------------------------------------
-    receiveCRCRomAltera : if cUseDevice = 0 generate
-        receiveCRCRom : RMAPTargetIPCRCRomAltera
-            port map (
-                clock   => clock,
-                address => iCommandCRCRomAddress,
-                dataOut => commandCRCRomOut
-                );
-    end generate;
+    receiveCRCRom : RMAPTargetIPCRCRom
+        port map (
+            clock   => clock,
+            address => iCommandCRCRomAddress,
+            dataOut => commandCRCRomOut
+            );
 
 --------------------------------------------------------------------------------
 
@@ -1186,8 +1225,13 @@ begin
                 -- Read the Receive data from receiveFIFO when the data in the receiveFIFO.
                 ----------------------------------------------------------------------
                 when receiveFIFOStateIdle =>
-                    if ((iReplyProcessing = '0' and not(commandState = commandStateWaitBusAccessEnd)) or (commandState = commandStateWaitEOP)) then
-                        --Not ReplyProcessing and Not BusAccessProcessing
+                    if ((iReplyProcessing = '0' and
+                         not(commandState = commandStateWaitBusAccessEnd) and
+                         not(commandState = commandStateAuthorization) and
+                         not(commandState = commandStateIdle and iBusAccessStarted = '1')) or
+                        (commandState = commandStateWaitEOP)) then
+                        --Not ReplyProcessing, not waiting for authorisation, and no
+                        --bus access of a previous command still in progress
                         if (iReceiveFIFOReady = '1') then  --spaceWireCODECIP reeceiveFIFO is not Empty
                             iReceiveFIFOReadEnable <= '1';  --Read receiveFIFO
                             receiveFIFOState       <= receiveFIFOStateRead0;
@@ -1199,13 +1243,7 @@ begin
                 ----------------------------------------------------------------------
                 when receiveFIFOStateRead0 =>
                     iReceiveFIFOReadEnable <= '0';
-                    if (commandState = commandStateHeaderCRC) then
-                        if (authorizeIn = '1' or rejectIn = '1' or iCommandCheckNG = '1') then
-                            receiveFIFOState <= receiveFIFOStateRead1;
-                        end if;
-                    else
-                        receiveFIFOState <= receiveFIFOStateRead1;
-                    end if;
+                    receiveFIFOState       <= receiveFIFOStateRead1;
 
                 ----------------------------------------------------------------------
                 -- Complete Receive data read. 
@@ -1255,29 +1293,12 @@ begin
 --------------------------------------------------------------------------------
     iReplyCRCRomAddress <= cRMAPCRCRevision & iReplyCRCAddressBuffer;
 
-----------------------------------------------------------------------
--- Xilinx
-----------------------------------------------------------------------
-    transmittCRCRomXilinx : if cUseDevice = 1 generate
-        transmitteCRCRom : RMAPTargetIPCRCRomXilinx
-            port map (
-                clock   => clock,
-                address => iReplyCRCRomAddress,
-                dataOut => replyCRCRomOut
-                );
-    end generate;
-
-----------------------------------------------------------------------
--- Altera
-----------------------------------------------------------------------
-    transmittCRCRomAltera : if cUseDevice = 0 generate
-        transmitteCRCRom : RMAPTargetIPCRCRomAltera
-            port map (
-                clock   => clock,
-                address => iReplyCRCRomAddress,
-                dataOut => replyCRCRomOut
-                );
-    end generate;
+    transmitCRCRom : RMAPTargetIPCRCRom
+        port map (
+            clock   => clock,
+            address => iReplyCRCRomAddress,
+            dataOut => replyCRCRomOut
+            );
 
 --------------------------------------------------------------------------------
 
@@ -1698,7 +1719,8 @@ begin
                         iCRCCalculatePhase <= '0';
                         replyState         <= replyStateEOP;
                         
-                    elsif (iErrorCode /= x"00") then
+                    elsif (iErrorCode /= x"00" or iReplyDataLength = x"000000") then
+                        -- error reply, or Data Length 0: no data field
                         replyState <= replyStateDataCRC;
                     else
                         if (iReadBufferReady = '1') then
@@ -1808,66 +1830,30 @@ begin
     iDMAReadBufferWriteData <= dmaReadBufferWriteData;
     iWriteBufferReset       <= iWriteBufferClear or reset;
     iReadBufferReset        <= iReadBufferClear or reset;
-    ----------------------------------------------------------------------
-    -- Xilinx
-    ----------------------------------------------------------------------
-    XilinxFIFO : if cUseDevice = 1 generate
-        readBuffer : RMAPTargetIPBufferFIFO8x2kXilinx
-            port map (
-                clock       => clock,
-                reset       => iReadBufferReset,
-                writeEnable => iDMAReadBufferWriteEnable,
-                dataIn      => iDMAReadBufferWriteData,
-                readEnable  => iReadBufferReadEnable,
-                dataOut     => readBufferReadData,
-                full        => readBufferFull,
-                empty       => readBufferEmpty,
-                dataCount   => readBufferDataCount  --debug
-                );
+    readBuffer : RMAPTargetIPBufferFIFO8x2k
+        port map (
+            clock       => clock,
+            reset       => iReadBufferReset,
+            writeEnable => iDMAReadBufferWriteEnable,
+            dataIn      => iDMAReadBufferWriteData,
+            readEnable  => iReadBufferReadEnable,
+            dataOut     => readBufferReadData,
+            full        => readBufferFull,
+            empty       => readBufferEmpty,
+            dataCount   => readBufferDataCount  --debug
+            );
 
-        writeBuffer : RMAPTargetIPBufferFIFO8x2kXilinx
-            port map (
-                clock       => clock,
-                reset       => iWriteBufferReset,
-                writeEnable => iWriteBufferWriteEnable,
-                dataIn      => iReceiveData,
-                readEnable  => dmaWriteBufferReadEnable,
-                dataOut     => dmaWriteBufferReadData,
-                full        => writeBufferFull,
-                empty       => dmaWriteBufferEmpty,
-                dataCount   => writeBufferDataCount  --debug
-                );
-    end generate;
-
-    ----------------------------------------------------------------------
-    -- Altera
-    ----------------------------------------------------------------------
-    AlteraFIFO : if cUseDevice = 0 generate
-        readBuffer : RMAPTargetIPBufferFIFO8x2kAltera
-            port map (
-                clock       => clock,
-                reset       => iReadBufferReset,
-                writeEnable => iDMAReadBufferWriteEnable,
-                dataIn      => iDMAReadBufferWriteData,
-                readEnable  => iReadBufferReadEnable,
-                dataOut     => readBufferReadData,
-                full        => readBufferFull,
-                empty       => readBufferEmpty,
-                dataCount   => readBufferDataCount  --debug
-                );
-
-        writeBuffer : RMAPTargetIPBufferFIFO8x2kAltera
-            port map (
-                clock       => clock,
-                reset       => iWriteBufferReset,
-                writeEnable => iWriteBufferWriteEnable,
-                dataIn      => iReceiveData,
-                readEnable  => dmaWriteBufferReadEnable,
-                dataOut     => dmaWriteBufferReadData,
-                full        => writeBufferFull,
-                empty       => dmaWriteBufferEmpty,
-                dataCount   => writeBufferDataCount  --debug
-                );
-    end generate;
+    writeBuffer : RMAPTargetIPBufferFIFO8x2k
+        port map (
+            clock       => clock,
+            reset       => iWriteBufferReset,
+            writeEnable => iWriteBufferWriteEnable,
+            dataIn      => iReceiveData,
+            readEnable  => dmaWriteBufferReadEnable,
+            dataOut     => dmaWriteBufferReadData,
+            full        => writeBufferFull,
+            empty       => dmaWriteBufferEmpty,
+            dataCount   => writeBufferDataCount  --debug
+            );
 
 end behavioral;

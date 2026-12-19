@@ -82,6 +82,10 @@ entity RMAPTargetIP is
         rmapLogicalAddressOut : out std_logic_vector(7 downto 0);
         rmapCommandOut        : out std_logic_vector(3 downto 0);
         rmapKeyOut            : out std_logic_vector(7 downto 0);
+        rmapInstructionOut             : out std_logic_vector(7 downto 0);
+        rmapInitiatorLogicalAddressOut : out std_logic_vector(7 downto 0);
+        rmapTransactionIDOut           : out std_logic_vector(15 downto 0);
+        rmapExtendedAddressOut         : out std_logic_vector(7 downto 0);
         rmapAddressOut        : out std_logic_vector(31 downto 0);
         rmapDataLengthOut     : out std_logic_vector(23 downto 0);
         requestAuthorization  : out std_logic;
@@ -185,6 +189,10 @@ architecture behavioral of RMAPTargetIP is
             -- RMAP_User_Decode
             rmapLogicalAddressOut    : out std_logic_vector(7 downto 0);
             rmapKeyOut               : out std_logic_vector(7 downto 0);
+            rmapInstructionOut             : out std_logic_vector(7 downto 0);
+            rmapInitiatorLogicalAddressOut : out std_logic_vector(7 downto 0);
+            rmapTransactionIDOut           : out std_logic_vector(15 downto 0);
+            rmapExtendedAddressOut         : out std_logic_vector(7 downto 0);
             -- RMAP Transaction control
             requestAuthorization     : out std_logic;
             authorizeIn              : in  std_logic;
@@ -334,6 +342,10 @@ begin
             -- RMAP_User_Decode               
             rmapLogicalAddressOut    => rmapLogicalAddressOut,
             rmapKeyOut               => rmapKeyOut,
+            rmapInstructionOut             => rmapInstructionOut,
+            rmapInitiatorLogicalAddressOut => rmapInitiatorLogicalAddressOut,
+            rmapTransactionIDOut           => rmapTransactionIDOut,
+            rmapExtendedAddressOut         => rmapExtendedAddressOut,
             -- RMAP Transaction control
             requestAuthorization     => requestAuthorization,
             authorizeIn              => authorizeIn,

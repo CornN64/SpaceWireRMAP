@@ -1,0 +1,1272 @@
+% =============================================================================
+%  Open-source SpaceWire-RMAP Target IP Core -- User Manual Ver.0.40 (English)
+%  English translation of the Japanese original Ver.0.30
+%  (../RMAPTargetIP_ver0.30_20140228.pdf), typeset to follow its layout, and
+%  revised (Ver.0.40) for the vendor-independent, ECSS-corrected core in this
+%  repository. Figures 1, 2, 4 and 5 are taken directly (as vector graphics)
+%  from the original PDF; Figures 3, 6 and 7 are redrawn.
+%
+%  Build (from this directory, needs pdflatex + standard CTAN packages):
+%    pdflatex RMAPTargetIP_UserManual_EN.tex   (run 2-3 times for the TOC)
+% =============================================================================
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage[a4paper,left=32mm,right=16mm,top=20mm,bottom=24mm,footskip=12mm]{geometry}
+\usepackage{graphicx}
+\usepackage{array,tabularx,multirow,makecell}
+\usepackage{diagbox}
+\usepackage{pifont}
+\usepackage{changepage}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage[bottom]{footmisc}
+\usepackage{footnote}
+\makesavenoteenv{tabular}
+\makesavenoteenv{tabularx}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,shapes.symbols,shapes.misc,arrows.meta,calc,decorations.pathmorphing}
+\usepackage[hidelinks,pdftitle={Open-source SpaceWire-RMAP Target IP Core User Manual Ver.0.40 (English)},pdfauthor={Shimafuji Electric Inc. (original); English translation and Ver.0.40 revision}]{hyperref}
+
+% ---- base font: 10.5 pt like the original ------------------------------------
+\renewcommand{\normalsize}{\fontsize{10.5}{14}\selectfont}
+\renewcommand{\small}{\fontsize{9.5}{12}\selectfont}
+\renewcommand{\footnotesize}{\fontsize{8.5}{10.5}\selectfont}
+\normalsize
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{4pt}
+
+% ---- headings: hang 7 mm left of the body text, as in the original ----------
+\newlength{\headhang}\setlength{\headhang}{7mm}
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+\titleformat{\section}{\fontsize{16}{20}\selectfont\bfseries}{\thesection.}{0.9em}{}
+\titleformat{\subsection}{\fontsize{13}{16}\selectfont\bfseries}{\thesubsection.}{0.9em}{}
+\titleformat{\subsubsection}{\fontsize{11}{14}\selectfont\bfseries}{\thesubsubsection.}{0.6em}{}
+\titlespacing*{\section}{-\headhang}{4mm}{4mm}
+\titlespacing*{\subsection}{-\headhang}{5mm}{1mm}
+\titlespacing*{\subsubsection}{-\headhang}{4mm}{1mm}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{3}
+
+% ---- table of contents -------------------------------------------------------
+\renewcommand{\cfttoctitlefont}{\hfill\fontsize{14}{18}\selectfont\bfseries}
+\renewcommand{\cftaftertoctitle}{\hfill\null}
+\tocloftpagestyle{empty}
+\renewcommand{\contentsname}{Contents}
+\setlength{\cftbeforetoctitleskip}{0pt}
+\setlength{\cftaftertoctitleskip}{8pt}
+\renewcommand{\cftsecfont}{\normalfont}
+\renewcommand{\cftsecpagefont}{\normalfont}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftsecaftersnum}{.}
+\renewcommand{\cftsubsecaftersnum}{.}
+\renewcommand{\cftsubsubsecaftersnum}{.}
+\renewcommand{\cftsubsecfont}{\small}
+\renewcommand{\cftsubsecpagefont}{\small}
+\renewcommand{\cftsubsubsecfont}{\footnotesize}
+\renewcommand{\cftsubsubsecpagefont}{\footnotesize}
+\setlength{\cftbeforesecskip}{11pt}
+\setlength{\cftsecindent}{0mm}       \setlength{\cftsecnumwidth}{10mm}
+\setlength{\cftsubsecindent}{3mm}    \setlength{\cftsubsecnumwidth}{12mm}
+\setlength{\cftsubsubsecindent}{5mm} \setlength{\cftsubsubsecnumwidth}{13mm}
+\renewcommand{\cftdotsep}{1}
+
+% ---- figures / captions --------------------------------------------------------
+\DeclareCaptionLabelFormat{fig}{Figure #2}
+\captionsetup[figure]{labelformat=fig,labelsep=colon,font={bf,normalsize},
+  justification=raggedright,singlelinecheck=false,margin={2cm,0cm},skip=4pt}
+\newcommand{\origfig}[2]{% page, trim
+  \includegraphics[page=#1,trim=#2,clip,width=\linewidth]{../RMAPTargetIP_ver0.30_20140228.pdf}}
+\newenvironment{wide}{\begin{adjustwidth}{-\headhang}{0mm}}{\end{adjustwidth}}
+
+% ---- timing diagrams (Figures 6 and 7, redrawn for Ver.0.40) -------------------
+\tikzset{
+  tdline/.style={line width=0.45pt},
+  tdgrid/.style={densely dashed,line width=0.25pt,black!50},
+  tdtext/.style={font=\fontsize{6}{6.8}\selectfont,align=center,inner sep=0pt},
+  tdname/.style={font=\fontsize{6.5}{7.5}\selectfont,anchor=east,inner sep=0pt}}
+% \tdbus[half height]{y}{x1/x2/label, ...}: bus value segments
+\newcommand{\tdbus}[3][0.13]{%
+  \foreach \a/\b/\t in {#3} {%
+    \draw[tdline] (\a,#2) -- ++(0.07,#1) -- ($(\b,#2)+(-0.07,#1)$) -- (\b,#2)
+      -- ++(-0.07,-#1) -- ($(\a,#2)+(0.07,-#1)$) -- cycle;
+    \node[tdtext] at ({(\a+\b)/2},#2) {\t};}}
+% \tdbit[start x]{y}{initial level}{x/level, ..., end x/level}: single-bit signal
+\newcommand{\tdbit}[4][-0.5]{%
+  \draw[tdline] (#1,{#2+0.13*(2*#3-1)})
+    \foreach \x/\l in {#4} { -| (\x,{#2+0.13*(2*\l-1)}) };}
+% \tdbreak{x}{y top}{y bottom}: time axis break
+\newcommand{\tdbreak}[3]{%
+  \fill[white] ($(#1,#2)+(-0.1,0)$) rectangle ($(#1,#3)+(0.1,0)$);
+  \draw[line width=0.4pt,decorate,decoration={snake,amplitude=0.7pt,segment length=9mm}]
+    ($(#1,#2)+(-0.1,0)$) -- ($(#1,#3)+(-0.1,0)$) ($(#1,#2)+(0.1,0)$) -- ($(#1,#3)+(0.1,0)$);}
+
+% ---- lists, symbols ------------------------------------------------------------
+\setlist[itemize]{label=\ding{226},leftmargin=7mm,itemsep=2pt,topsep=3pt}
+\newcommand{\ok}{\ding{52}}
+\newcommand{\cn}[1]{\ding{\numexpr171+#1\relax}}   % circled number
+\newlist{circled}{enumerate}{1}
+\setlist[circled]{label=\cn{\arabic*},leftmargin=9mm,itemsep=6pt,topsep=3pt}
+\newcommand{\tnote}[1]{\footnote{\textit{Translator's note:} #1}}
+
+% ---- code (the original sets code in the body font) ---------------------------
+\lstset{basicstyle=\rmfamily\small,columns=fullflexible,keepspaces=true,
+  showstringspaces=false,aboveskip=4pt,belowskip=4pt,xleftmargin=2mm}
+\newcommand{\cutline}{\par\vspace{2pt}\hspace*{8mm}\begin{tikzpicture}
+  \draw[decorate,decoration={snake,amplitude=1.2pt,segment length=60mm}] (0,0) -- (100mm,1.5mm);
+  \draw[decorate,decoration={snake,amplitude=1.2pt,segment length=60mm}] (0,1mm) -- (100mm,2.5mm);
+  \end{tikzpicture}\par\vspace{2pt}}
+
+\pagestyle{empty}
+
+\begin{document}
+
+% =============================================================================
+%  Cover
+% =============================================================================
+\begin{titlepage}
+\vspace*{38mm}
+\hspace*{-4mm}\begin{tikzpicture}
+  \node[draw,line width=1.1pt,rounded corners=9mm,minimum width=162mm,minimum height=52mm,
+        align=center,font=\fontsize{23}{27}\selectfont] {Open-source\\SpaceWire-RMAP Target IP Core\\User Manual\\Ver.0.40};
+\end{tikzpicture}
+
+\vspace{6mm}
+\begin{center}\large English edition\\[2pt]
+\normalsize vendor-independent core, conforming to ECSS-E-ST-50-52C\end{center}
+
+\vfill
+{\fontsize{9}{11}\selectfont
+Original (Japanese, Ver.0.30): Document No. 230968003, Shimafuji Electric Inc., 10 Dec, 2013\\
+Ver.0.40: English translation, revised for the repository version of the core, 19 Dec, 2026\par}
+\vspace*{28mm}
+\end{titlepage}
+
+% =============================================================================
+%  Revision history
+% =============================================================================
+\vspace*{2mm}
+\begin{wide}
+\centering{\small R\,e\,v\,i\,s\,i\,o\,n\quad H\,i\,s\,t\,o\,r\,y}\par\vspace{1pt}
+\small
+\begin{tabular}{|p{17mm}|p{19mm}|p{97mm}|p{23mm}|}
+\hline
+\multicolumn{1}{|c|}{Version} & \multicolumn{1}{c|}{Date} & \multicolumn{1}{c|}{Contents} & \multicolumn{1}{c|}{Remarks}\\
+\hline
+Ver.0.10 & 2013/12/10 & First edition & \\
+Ver.0.20 & 2013/12/14 & 14.2. Clocks: explanation added. & \\
+         &            & 12. File structure: note on the character encoding added. & \\[10pt]
+Ver.0.30 & 2014/02/28 & 3. Block diagram: [Figure 1: RMAP Target IP block diagram] updated. & \\
+         &            & \hspace*{4mm}[Figure 2: Example system incorporating the RMAP Target IP] added. & \\
+         &            & 9.6. RMAP Command Decode Information: description added to the & \\
+         &            & \hspace*{4mm}rmapErrorCode entry of the table. & \\
+         &            & 9.8. Indication Signals added. & \\[10pt]
+Ver.0.40 & 2026/12/19 & Revised for the vendor-independent core with the ECSS-E-ST-50-52C & English\\
+         &            & \hspace*{4mm}corrections (repository version; not issued by Shimafuji). & edition only\\
+         &            & 1. Overview: vendor independence, RMAP standard reference. & \\
+         &            & 4.3. RMAPDecoder: authorization after the header CRC check. & \\
+         &            & 7. RMAP Data Length and Address: Data Length 0, RMW data lengths. & \\
+         &            & 8. Data Flow: text and [Figure 3] updated. & \\
+         &            & 9.6. RMAP Command Decode Information: rmapInstructionOut, & \\
+         &            & \hspace*{4mm}rmapInitiatorLogicalAddressOut, rmapTransactionIDOut and & \\
+         &            & \hspace*{4mm}rmapExtendedAddressOut added; requestAuthorization updated. & \\
+         &            & 10.3. Transaction Authorization Timing: [Figure 6] and [Figure 7] & \\
+         &            & \hspace*{4mm}redrawn for the new state commandStateAuthorization. & \\
+         &            & 11. Package: cUseDevice removed, commandStateAuthorization added. & \\
+         &            & 12. File Structure: vendor-independent file set. & \\
+         &            & 15. Conformance to ECSS-E-ST-50-52C added. & \\
+\rule{0pt}{22mm} & & & \\
+\hline
+\end{tabular}
+\end{wide}
+\clearpage
+
+% =============================================================================
+%  Contents
+% =============================================================================
+\begin{wide}
+\tableofcontents
+\end{wide}
+\clearpage
+
+\pagestyle{plain}
+\pagenumbering{arabic}
+
+% =============================================================================
+\section{Overview}
+\begingroup\setlength{\parskip}{9pt}
+This manual describes the Open-source SpaceWire-RMAP Target IP Core.
+
+SpaceWire is a specification of a communication interface and communication protocol
+for data communication between on-board components inside a spacecraft (satellite).
+
+RMAP (Remote Memory Access Protocol) is a protocol whose purpose is to support reading
+from and writing to the memory of a remote SpaceWire node.
+It can be used for configuring a SpaceWire network, controlling SpaceWire nodes and
+transferring data between SpaceWire nodes.
+
+The SpaceWire-RMAP Target IP is an IP core in VHDL format intended to implement the
+RMAP Target function on FPGAs. From Ver.0.40 the core is vendor-independent: the
+buffer FIFOs and the CRC table are generic, synthesizable VHDL, so no Xilinx or Altera
+IP cores are needed.
+RMAP packets received from the SpaceWire network are used to perform Write, Read and
+Read-Modify-Write operations on memory through a WISHBONE-like bus.
+The bus width can be selected from three options, 32~bit, 16~bit and 8~bit, by a
+generic or by a setting in the package file.
+
+\vspace{6pt}
+\begin{itemize}
+\item Main specifications
+  \begin{itemize}[label=\ding{226}]
+  \item \makebox[42mm][l]{RMAP specification}: Compliant with ECSS-E-ST-50-52C (see section 15)
+  \item \makebox[42mm][l]{SpaceWire transfer rate}: Up to 100\,Mbps
+  \item \makebox[42mm][l]{Internal bus}: WISHBONE-like bus
+  \item \makebox[42mm][l]{Bus width}: 8\,bit, 16\,bit, 32\,bit
+  \item \makebox[42mm][l]{Bus operating clock}: 50\,MHz -- 100\,MHz
+  \item \makebox[42mm][l]{Bus endianness}: Big-endian
+  \end{itemize}
+\end{itemize}
+
+\vspace{18mm}
+\section{License and Disclaimer}
+Permission is hereby granted, free of charge, to any person obtaining a copy of this
+software and associated documentation files (the ``Software''), to deal in the
+Software without restriction, including without limitation the rights to use, copy,
+modify, merge, publish, distribute, sublicense, and/or sell copies of the Software,
+and to permit persons to whom the Software is furnished to do so.
+
+The above copyright notice and this permission notice shall be included in all copies
+or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED ``AS IS'', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR
+THE USE OR OTHER DEALINGS IN THE SOFTWARE.\par\endgroup
+\clearpage
+
+% =============================================================================
+\section{Block Diagram}
+The block diagram of the RMAP Target IP is shown below.
+
+\begin{wide}
+\origfig{6}{70.2 225.4 43.6 106.2}
+\captionof{figure}{RMAP Target IP block diagram}
+\vspace{2pt}
+{\small\hspace*{2cm}* The header information outputs added in Ver.0.40 (rmapInstructionOut,
+rmapInitiatorLogicalAddressOut,\\\hspace*{2.3cm}rmapTransactionIDOut, rmapExtendedAddressOut;
+section 9.6) are not shown.\par}
+\end{wide}
+\clearpage
+
+\begin{wide}
+\vspace*{2mm}
+\origfig{7}{70.2 270.4 43.6 55.8}
+\captionof{figure}{Example system incorporating the RMAP Target IP}
+\end{wide}
+\clearpage
+
+% =============================================================================
+\section{Module Functions}
+\subsection{RMAP Target IP}
+The top module of the RMAP Target IP.\\
+It instantiates the SpaceWireCODECIP, RMAPDecoder and RMAPDMAController modules.
+
+\vspace{8mm}
+\subsection{SpaceWireCODECIP}
+The module that transmits and receives SpaceWire signals.
+\begin{itemize}
+\item Converts the Data/Strobe signals received from the SpaceWire network into 9-bit
+  parallel data and stores it in the ReceiveFIFO.
+\item Converts the 9-bit parallel data stored in the TransmitFIFO into Data/Strobe
+  signals and transmits them to the SpaceWire network.
+\end{itemize}
+For details, refer to the Open-source SpaceWire CODEC IP Core User Manual.
+
+\vspace{8mm}
+\subsection{RMAPDecoder}
+The module that analyzes RMAP Command packets and generates Reply packets.
+\begin{itemize}
+\item Reads the received data from the ReceiveFIFO and analyzes the Command packet.
+\item When the header of a Command packet has been received and its header CRC is
+  correct, it passes the header information (target logical address, instruction,
+  key, initiator logical address, transaction ID, extended address, address and data
+  length) to the user side, and waits for a response permitting or denying memory
+  access using this RMAP packet.
+\item Detects the errors defined by ECSS-E-ST-50-52C and generates the corresponding
+  Reply packets (section 15).
+\end{itemize}
+
+\vspace{8mm}
+\subsection{RMAPDMAController}
+The module that outputs the RMAP address and data analyzed by the RMAPDecoder onto the
+internal bus and performs Read/Write accesses to memory and I/O.
+\begin{itemize}
+\item On receiving a Write instruction from the RMAPDecoder, it writes the data stored
+  in the writeBuffer to memory through the internal bus.
+\item On receiving a Read instruction from the RMAPDecoder, it reads data from memory
+  through the internal bus and writes it to the readBuffer.
+\end{itemize}
+\clearpage
+
+% =============================================================================
+\section{Internal Bus}
+The internal bus is used for data transfer between the RMAPTargetIP and memory.\\
+The signals named [busMaster****] output from the DMAController in ``Figure~1: RMAP
+Target IP block diagram'' are the internal bus signals.
+
+\subsection{Bus Width Setting}
+The width of the bus output from the DMA module of this RMAP Target IP is changed by
+changing the value of cBusWidth in RMAPTargetIPPackage.vhdl.
+
+\vspace{4pt}
+\hspace*{6mm}\begin{tabular}{@{}lll@{}}
+cBusWidth = 32 & : & 32-bit bus\\
+cBusWidth = 16 & : & 16-bit bus\\
+cBusWidth = 8  & : & 8-bit bus
+\end{tabular}
+
+\vspace{8pt}
+The table below shows the bit widths of the signals that change with each bus width setting.
+
+\vspace{6pt}
+\small
+\begin{tabular}{|p{38mm}|c|c|c|}
+\hline
+\multirow{2}{*}{I/O signal name} & 8-bit bus setting & 16-bit bus setting & 32-bit bus setting\\
+ & valid data range & valid data range & valid data range\\
+\hline
+busMasterDataOut       & (7 downto 0) & (15 downto 0) & (31 downto 0)\\
+\hline
+busMasterDataOut\tnote{The original lists busMasterDataOut twice; this row is presumably busMasterDataIn, which has the same width.}
+                       & (7 downto 0) & (15 downto 0) & (31 downto 0)\\
+\hline
+busMasterByteEnableOut & (0 downto 0) & (1 downto 0)  & (3 downto 0)\\
+\hline
+\end{tabular}
+\normalsize
+\clearpage
+
+\subsection{Data Alignment}
+\newcommand{\alignhead}[1]{\multicolumn{1}{c}{\makecell{#1}}}
+\subsubsection{8-bit Bus}
+\small
+\hspace*{12mm}\begin{tabular}{r r|>{\centering\arraybackslash}p{19mm}|}
+\multicolumn{2}{r}{Address offset $\Rightarrow$} & \alignhead{--\\{}[bit7 : bit0]}\\
+\cline{3-3}
+Address\hspace{6mm} & 0x0000 & 0\\ \cline{3-3}
+ & 0x0001 & 1\\ \cline{3-3}
+ & 0x0002 & 2\\ \cline{3-3}
+ & 0x0003 & 3\\ \cline{3-3}
+\end{tabular}
+\normalsize
+
+\vspace{12mm}
+\subsubsection{16-bit Bus}
+\small
+\hspace*{12mm}\begin{tabular}{r r|*{2}{>{\centering\arraybackslash}p{19mm}|}}
+\multicolumn{2}{r}{Address offset $\Rightarrow$} & \alignhead{[A0] = 0\\{}[bit15 : bit8]} & \alignhead{[A0] = 1\\{}[bit7 : bit0]}\\
+\cline{3-4}
+Address\hspace{6mm} & 0x0000 & 0 & 1\\ \cline{3-4}
+ & 0x0002 & 2 & 3\\ \cline{3-4}
+ & 0x0004 & 4 & 5\\ \cline{3-4}
+ & 0x0006 & 6 & 7\\ \cline{3-4}
+\multicolumn{4}{r}{* Big-endian}
+\end{tabular}
+\normalsize
+
+\vspace{6mm}
+\subsubsection{32-bit Bus}
+\small
+\hspace*{12mm}\begin{tabular}{r r|*{4}{>{\centering\arraybackslash}p{19mm}|}}
+\multicolumn{2}{r}{Address offset $\Rightarrow$} & \alignhead{[A1:A0] = 0,0\\{}[bit31 : bit24]} & \alignhead{[A1:A0] = 0,1\\{}[bit23 : bit16]} & \alignhead{[A1:A0] = 1,0\\{}[bit15 : bit8]} & \alignhead{[A1:A0] = 1,1\\{}[bit7 : bit0]}\\
+\cline{3-6}
+Address\hspace{6mm} & 0x0000 & 0 & 1 & 2 & 3\\ \cline{3-6}
+ & 0x0004 & 4 & 5 & 6 & 7\\ \cline{3-6}
+ & 0x0008 & 8 & 9 & A & B\\ \cline{3-6}
+ & 0x000C & C & D & E & F\\ \cline{3-6}
+\multicolumn{6}{r}{* Big-endian}
+\end{tabular}
+\normalsize
+\clearpage
+
+% =============================================================================
+\section{Instantiating the RMAPTargetIP Module}
+\begin{itemize}
+\item Note that the module cannot be instantiated unless [RMAPTargetIPPackage] is
+  declared in the library. It contains the internal bus bit width setting
+  [cBusWidth] and the type declarations of the state machines for Command packet
+  decoding and Reply packet encoding.
+\item Likewise, declare in the library [SpaceWireCODECIPPackage], which contains the
+  type declaration of the array that stores the statistical information output by the
+  SpaceWire CODEC IP.
+\end{itemize}
+
+\vspace{6pt}
+Example of a description instantiating the RMAP Target IP:\\[-8pt]
+\begin{center}
+\fbox{\begin{minipage}{150mm}
+\small\vspace{2pt}
+library\quad ieee;\\
+use\quad ieee.std\_logic\_1164.all;\\
+use\quad ieee.std\_logic\_arith.all;\\
+use\quad ieee.std\_logic\_unsigned.all;\\[8pt]
+library\quad work;\\
+use\quad work.SpaceWireCODECIPPackage.all;\\
+use\quad work.RMAPTargetIPPackage.all;
+\cutline
+\small\vspace{-4pt}
+\begin{tabular}{@{\hspace{10mm}}lll@{}}
+signal\quad busMasterByteEnableOut & : & std\_logic\_vector\quad ((cBusWidth/8) - 1 downto 0);\\
+signal\quad busMasterDataIn & : & std\_logic\_vector\quad (cBusWidth - 1\quad downto 0);\\
+signal\quad busMasterDataOut & : & std\_logic\_vector\quad (cBusWidth - 1\quad downto 0);\\
+signal\quad statisticalInformationClear & : & std\_logic;\\
+signal\quad statisticalInformation & : & bit32X8Array;
+\end{tabular}
+
+\vspace{8pt}
+begin
+
+\vspace{8pt}
+M0 : RMAPTargetIP\\
+generic map ( gBusWidth => cBusWidth )\\
+port map (\\
+\begin{tabular}{@{\hspace{10mm}}lll@{}}
+clock & => & clock,\\
+reset & => & reset,
+\end{tabular}
+\cutline
+\begin{tabular}{@{\hspace{10mm}}lll@{}}
+busMasterByteEnableOut & => & busMasterByteEnableOut,\\
+busMasterDataIn & => & busMasterDataIn,\\
+busMasterDataOut & => & busMasterDataOut
+\end{tabular}
+\cutline
+\begin{tabular}{@{\hspace{10mm}}lll@{}}
+statisticalInformationClear & => & statisticalInformationClear,\\
+statisticalInformation & => & statisticalInformation
+\end{tabular}\\
+);
+\vspace{6pt}
+\end{minipage}}
+\end{center}
+\clearpage
+
+% =============================================================================
+\section{RMAP Data Length and Address}
+\subsection{Maximum Data Length Handled per Instruction}
+The write buffer size of the RMAP Target IP is 2048 bytes.\\
+Therefore, Verify Data Before Write commands cannot handle data of 2048 bytes or more.
+
+\vspace{6pt}
+The table below shows the maximum data length accepted for each command.
+
+\vspace{4pt}
+\begin{center}\small
+\begin{tabular}{|c|c|c|c|l|c|}
+\hline
+\makecell{RMAP\\command} & Read/Write & \makecell{Verify\\before write} & Reply & Address & \makecell{Max. data length\\handled}\\
+\hline
+``0010'' & Read  & No  & Yes & Fixed     & 16 Mbyte\\ \hline
+``0011'' & Read  & No  & Yes & Increment & 16 Mbyte\\ \hline
+``0111'' & RMW   & No  & Yes & Increment & 4 byte\\ \hline
+``1000'' & Write & No  & No  & Fixed     & 16 Mbyte\\ \hline
+``1001'' & Write & No  & No  & Increment & 16 Mbyte\\ \hline
+``1010'' & Write & No  & Yes & Fixed     & 16 Mbyte\\ \hline
+``1011'' & Write & No  & Yes & Increment & 16 Mbyte\\ \hline
+``1100'' & Write & Yes & No  & Fixed     & 2048 byte\\ \hline
+``1101'' & Write & Yes & No  & Increment & 2048 byte\\ \hline
+``1110'' & Write & Yes & Yes & Fixed     & 2048 byte\\ \hline
+``1111'' & Write & Yes & Yes & Increment & 2048 byte\\ \hline
+\end{tabular}
+\end{center}
+
+\vspace{2pt}
+\begin{itemize}
+\item A Data Length of 0 is accepted by every command and with every bus width. No
+  memory access is made; a Write is acknowledged, and a Read or RMW reply carries no
+  data (Data Length 0, data CRC 0x00).
+\item For the RMW command the Data Length is the length of the data plus the mask
+  field, and must be 0x00, 0x02, 0x04, 0x06 or 0x08 (0 to 4 bytes read, modified and
+  written). Any other value is answered with error code 0x0B.
+\item A Verify Data Before Write command with a Data Length above 2048 is answered with
+  error code 0x09 (verify buffer overrun); nothing is written.
+\end{itemize}
+
+\vspace{8mm}
+\subsection{Active Byte Lanes}
+\subsubsection{8-bit Bus}
+With an 8-bit bus width, memory can be accessed regardless of the combination of access
+start address and data length.
+
+\vspace{8mm}
+\subsubsection{16-bit Bus}
+The table below shows the active byte lanes of the bus with the 16-bit bus width setting.
+
+\vspace{4pt}
+\begin{center}\small
+\begin{tabular}{|>{\centering\arraybackslash}p{28mm}|>{\centering\arraybackslash}p{30mm}|>{\centering\arraybackslash}p{12mm}|>{\centering\arraybackslash}p{12mm}|}
+\hline
+\multirow{2}{*}{Data length} & Address offset & Data & Data\\
+ & [A0] & [15:8] & [7:0]\\ \hline
+0 byte & 0, 1 & \multicolumn{2}{c|}{No bus access}\\ \hline
+1 byte & 0 & \ok & -- \\ \hline
+1 byte & 1 & -- & \ok \\ \hline
+2 byte & 0 & \ok & \ok \\ \hline
+2 byte & 1 & \multicolumn{2}{c|}{Not allowed}\\ \hline
+(2 x N) byte & 0 & \ok & \ok \\ \hline
+(2 x N) byte & 1 & \multicolumn{2}{c|}{Not allowed}\\ \hline
+(2 x N) + 1 byte & 0 & \multicolumn{2}{c|}{Not allowed}\\ \hline
+(2 x N) + 1 byte & 1 & \multicolumn{2}{c|}{Not allowed}\\ \hline
+\end{tabular}
+\end{center}
+\vspace{2pt}
+\hspace*{8mm}If not allowed and a reply is requested, an error reply (error code 0x0A) is returned to the initiator.
+\clearpage
+
+\subsubsection{32-bit Bus}
+The table below shows the active byte lanes of the bus with the 32-bit bus width setting.
+
+\vspace{4pt}
+\newcommand{\na}{\multicolumn{4}{c|}{Not allowed}}
+\begin{center}\small
+\begin{tabular}{|>{\centering\arraybackslash}p{28mm}|>{\centering\arraybackslash}p{30mm}|*{4}{>{\centering\arraybackslash}p{13mm}|}}
+\hline
+\multirow{2}{*}{Data length} & Address offset & Data & Data & Data & Data\\
+ & [A1:A0] & [31:24] & [23:16] & [15:8] & [7:0]\\ \hline
+0 byte & 0\textasciitilde3 & \multicolumn{4}{c|}{No bus access} \\ \hline
+1 byte & 0 & \ok & -- & -- & -- \\ \hline
+1 byte & 1 & -- & \ok & -- & -- \\ \hline
+1 byte & 2 & -- & -- & \ok & -- \\ \hline
+1 byte & 3 & -- & -- & -- & \ok \\ \hline
+2byte & 0 & \ok & \ok & -- & -- \\ \hline
+2byte & 1 & \na \\ \hline
+2byte & 2 & -- & -- & \ok & \ok \\ \hline
+2byte & 3 & \na \\ \hline
+3byte & 0 & \multicolumn{4}{c|}{} \\ \cline{1-2}
+3byte & 1 & \multicolumn{4}{c|}{Not allowed} \\ \cline{1-2}
+3byte & 2 & \multicolumn{4}{c|}{} \\ \cline{1-2}
+3byte & 3 & \multicolumn{4}{c|}{} \\ \hline
+4byte & 0 & \ok & \ok & \ok & \ok \\ \hline
+4byte & 1 & \na \\ \hline
+4byte & 2 & \na \\ \hline
+4byte & 3 & \na \\ \hline
+(4 x N) byte & 0 & \ok & \ok & \ok & \ok \\ \hline
+(4 x N) byte & 1 & \na \\ \hline
+(4 x N) byte & 2 & \na \\ \hline
+(4 x N) byte & 3 & \na \\ \hline
+(4 x N) + 1 byte & 0\textasciitilde3 & \na \\ \hline
+(4 x N) +2 byte & 0\textasciitilde3 & \na \\ \hline
+(4 x N) + 3 byte & 0\textasciitilde3 & \na \\ \hline
+\end{tabular}
+\end{center}
+\vspace{2pt}
+\hspace*{4mm}If not allowed and a reply is requested, an error reply (error code 0x0A) is returned to the initiator.
+\clearpage
+
+% =============================================================================
+\section{Data Flow}
+\hspace*{-3mm}Command processing
+\begin{circled}
+\item When the SpaceWire CODEC IP receives SpaceWire data, the data packet is stored in
+  the ReceiveFIFO.
+\item The RMAP Decoder module extracts data from the ReceiveFIFO in 9-bit units
+  (Data Control Flag + data) and decodes the RMAP Command.
+\item When decoding of the RMAP Command proceeds normally up to the header CRC, the
+  header CRC is correct and the command is valid, the header information (target
+  logical address, instruction, key, initiator logical address, transaction ID,
+  extended address, address and data length) and the transaction request signal
+  (requestAuthorization) are sent to the user side.\\
+  A packet with a header CRC error is discarded without a reply; an invalid command or
+  a data length that the bus cannot handle is answered with an error reply without
+  asking the user side (section 15).
+\item Decoding of the RMAP packet is suspended until the transaction authorization
+  signal (authorizeIn) is returned from the user side.
+\item When the transaction authorization signal (authorizeIn) is returned from the user
+  side, decoding of the data part starts in the case of a Write.\\
+  If the user side does not permit memory access at the address and data length
+  specified by the RMAP packet, the user side returns the transaction reject signal
+  (rejectIn).\\
+  When the transaction is rejected, the status code (replyStatusIn) outputs an error
+  code other than 0x00.
+\item In the case of a Write command,\\
+  after decoding of the RMAP data is finished, the data is passed to the DMA module
+  through the writeBuffer and written to memory through the internal bus.\\
+  If a reply is requested, the status information is replied.
+
+  \vspace{6pt}
+  In the case of a Read command, the DMA module reads data through the bus from the
+  memory or registers at the specified address.\\
+  The read data is passed to the RMAP Decoder module through the readBuffer, and a
+  Reply packet is generated.
+\end{circled}
+
+\hspace*{-3mm}Reply processing
+\begin{circled}[start=7]
+\item In the RMAP Decoder module, a Reply packet is generated from the reply address,
+  status information, reply data, etc., and written to the TransmitFIFO of the
+  SpaceWire CODEC IP.\\
+  The data written to the TransmitFIFO is converted from parallel to serial by the
+  Transmitter of the SpaceWire CODEC IP and transmitted.
+\end{circled}
+\clearpage
+
+% ---- Figure 3: flowchart, redrawn with English labels ---------------------------
+\begin{wide}
+\begin{tikzpicture}[
+    font=\fontsize{7}{8.5}\selectfont, >={Stealth[length=2mm]}, line width=0.45pt,
+    box/.style={draw,rectangle,align=center,minimum width=42mm,minimum height=8mm,text width=40mm},
+    term/.style={draw,rounded rectangle,minimum width=18mm,minimum height=5mm},
+    dec/.style={draw,diamond,aspect=2.8,align=center,inner sep=0pt,text width=27mm},
+    buf/.style={draw,tape,tape bend top=none,align=center,minimum width=16mm,minimum height=6mm},
+    lbl/.style={align=left,font=\fontsize{6.5}{8}\selectfont}]
+  % frame
+  \draw[line width=0.6pt] (-0.3,0.7) rectangle (16.4,-20.4);
+  \node[anchor=south east,font=\fontsize{6}{7}\selectfont] at (16.35,-20.38) {2026-12-19};
+  % main column
+  \node[term] (s)  at (2.6,0)     {start};
+  \node[box]  (a)  at (2.6,-1.25) {SpaceWireCODECIP Receiver receives\\data and stores it in the ReceiveFIFO};
+  \node[box]  (b)  at (2.6,-2.6)  {Decode the RMAP Command\\up to the header CRC and check it};
+  \node[box]  (c)  at (2.6,-4.05) {Header CRC correct: send the transaction\\request signal and the decoded header\\information to the user-side module};
+  \node[box]  (u)  at (10.2,-4.05) {User-side module\\checks command information};
+  \node[box]  (d)  at (2.6,-6.2)  {Wait for the response to the\\transaction request};
+  \node[dec]  (e)  at (2.6,-7.75) {Response to the\\transaction request\\authorizeIn or rejectIn};
+  \node[dec]  (f)  at (2.6,-9.85) {Command\\Write command or\\Read command};
+  \node[box]  (w1) at (2.6,-11.75){Start decoding the RMAP Command data\\Write data to the writeBuffer};
+  \node[buf]  (w2) at (2.6,-13.05){writeBuffer};
+  \node[box]  (w3) at (2.6,-14.35){Write the writeBuffer data\\to the specified address};
+  \node[draw,cylinder,shape border rotate=90,aspect=0.25,minimum width=17mm,minimum height=14mm] (m) at (6.0,-13.0) {Memory};
+  \node[box]  (r1) at (9.4,-13.05){Read data from the specified address\\and write it to the readBuffer};
+  \node[buf]  (r2) at (9.4,-14.5) {readBuffer};
+  \node[box]  (p1) at (2.6,-16.3) {Generate a Reply packet from the\\status information and store it in the\\SpaceWireCODECIP TransmitFIFO};
+  \node[box]  (p2) at (9.4,-16.3) {Generate a Reply packet from the\\readBuffer data and store it in the\\SpaceWireCODECIP TransmitFIFO};
+  \node[box]  (p3) at (14.0,-16.3){Generate a Reply packet from the\\status information and store it in the\\SpaceWireCODECIP TransmitFIFO};
+  \node[box]  (t)  at (2.6,-18.6) {The Transmitter converts the Reply\\packet stored in the TransmitFIFO\\from parallel to serial and transmits it};
+  \node[term] (x)  at (2.6,-19.85){end};
+  % arrows, main column
+  \foreach \i/\j in {s/a,a/b,b/c,c/d,d/e,e/f,f/w1,w1/w2,w2/w3,w3/p1,r1/r2,r2/p2} \draw[->] (\i) -- (\j);
+  \draw[->] (p1) -- (t);
+  \draw[->] (t) -- (x);
+  % request / response with user module
+  \draw[->] (c.east) -- (u.west);
+  \node[lbl,anchor=north west] at (4.95,-4.12) {requestAuthorization\\\hspace*{2mm}LogicalAddress, Instruction,\\\hspace*{2mm}Key, InitiatorLogicalAddress,\\\hspace*{2mm}TransactionID, ExtendedAddress,\\\hspace*{2mm}Address, DataLength};
+  \draw[->] (u.south) |- (d.east);
+  \node[lbl,anchor=south] at (7.0,-6.2) {Response: authorizeIn / rejectIn};
+  \node[lbl,anchor=north] at (7.0,-6.25) {replyStatusIn};
+  % decisions
+  \node[lbl,anchor=west] at (2.7,-8.75) {authorizeIn};
+  \node[lbl,anchor=west] at (2.7,-10.85) {Write};
+  \draw[->] (e.east) -- node[lbl,above,pos=0.08,anchor=south west] {rejectIn} (14.0,-7.75) -- (p3.north);
+  \draw[->] (f.east) -- node[lbl,above,pos=0.1,anchor=south west] {Read} (9.4,-9.85) -- (r1.north);
+  % memory
+  \draw[->] (w3.east) -- ++(0.4,0) |- (m.west);
+  \draw[->] (m.east) -- (r1.west);
+  % merges into the transmit path
+  \draw[->] (p2.south) |- (2.6,-17.45);
+  \draw[->] (p3.south) |- (2.6,-17.75);
+\end{tikzpicture}
+\captionof{figure}{RMAP decode process flowchart\protect\footnotemark}
+\footnotetext{\textit{Translator's note:} Redrawn with English labels. In the original figure the buffer on the Read path is labelled ``writeBuffer''; from the text it is the readBuffer.}
+\end{wide}
+\clearpage
+
+% =============================================================================
+\newcommand{\sigtable}[1]{\begin{wide}\small
+  \begin{tabularx}{\linewidth}{|p{40mm}|>{\centering\arraybackslash}p{6mm}|X|}
+  \hline Signal name & I/O & Description\\ \hline #1 \end{tabularx}\end{wide}}
+\section{Interface Signals}
+\hspace*{-1mm}\begin{minipage}{\linewidth}
+The SpaceWire RMAP Target IP operates on the rising edge of each clock.\\
+Input signals enable their function when set to ``H''.\\
+Output signals indicate that their function is active when ``H''.\\
+The interface signals of the SpaceWire RMAP Target IP are shown below.
+\end{minipage}
+
+\subsection{Generic}
+\vspace{-2mm}
+\sigtable{
+gBusWidth\newline\hspace*{4mm}(integer range 8 to 32) & I & Sets the bus width of the bus.\newline
+\hspace*{3mm}32 = 32-bit bus\newline\hspace*{3mm}16 = 16-bit bus\newline\hspace*{5mm}8 = 8-bit bus\\ \hline}
+
+\subsection{SpaceWire Control Signal}
+\vspace{-2mm}
+\sigtable{
+clock & I & System clock\newline Operating clock of the RMAP Decoder and RMAP DMA Controller.\newline It is the operating clock of the bus driven by the DMA.\\ \hline
+transmitClock & I & SpaceWire transmit clock\\ \hline
+receiveClock & I & SpaceWire receive clock\\ \hline
+reset & I & Reset\\ \hline
+spaceWireDataIn & I & SpaceWire Data input to the SpaceWire CODEC IP\\ \hline
+spaceWireStrobeIn & I & SpaceWire Strobe input to the SpaceWire CODEC IP\\ \hline
+spaceWireDataOut & O & SpaceWire Data output of the SpaceWire CODEC IP\\ \hline
+spaceWireStrobeOut & O & SpaceWire Strobe output of the SpaceWire CODEC IP\\ \hline
+ & & \\ \hline
+tickIn & I & Time code transmit\\ \hline
+timeIn[5:0] & I & Time code to transmit\\ \hline
+controlFlagsIn[1:0] & I & Control flags of the time code to transmit\\ \hline
+tickOut & O & Time code received\\ \hline
+timeOut[5:0] & O & Received time code\\ \hline
+controlFlagsOut[1:0] & O & Control flags of the received time code\\ \hline
+ & & \\ \hline
+linkStart & I & Inputting ``H'' enables LinkStart.\newline The link-up sequence moves automatically from Ready to Started.\newline Inputting ``L'' disables LinkStart.\\ \hline
+linkDisable & I & Inputting ``H'' disables the link.\newline Inputting ``L'' releases the Disable.\newline LinkStart and AutoStart are effective only when LinkDisable is ``L''.\\ \hline
+autoStart & I & Inputting ``H'' enables AutoStart.\newline The link starts on receiving a NULL.\newline Inputting ``L'' disables AutoStart.\\ \hline
+transmitClockDivideValue\newline[5:0] & I & Transfer rate setting after link-up\newline
+\rule{0pt}{18pt}Transfer rate $=\dfrac{\mathit{TransmitClock}[\mathit{MHz}]}{(\mathit{TransmitClockDivideValue}+1)}$\rule[-10pt]{0pt}{10pt}\\ \hline}
+\clearpage
+
+\subsection{SpaceWire Link Status}
+\vspace{-2mm}
+\newcommand{\lsup}[1]{Goes ``H'' when the link-up sequence moves to #1.\newline Goes ``L'' on link-down or on an error during the link-up sequence.}
+\sigtable{
+linkStatus[15:0] & O & Link status information\\ \hline
+linkStatus[0] & & EnableTransmit\newline\lsup{Started}\\ \hline
+linkStatus[1] & & EnableReceive\newline\lsup{ErrorWait}\\ \hline
+linkStatus[2] & & SendNULLs\newline\lsup{Started}\\ \hline
+linkStatus[3] & & SendFCTs\newline\lsup{Connecting}\\ \hline
+linkStatus[4] & & SendNChar\newline\lsup{Run}\\ \hline
+linkStatus[5] & & SendTimeCode\newline\lsup{Run}\\ \hline
+linkStatus[6] & & Reserved, fixed ``0''\\ \hline
+linkStatus[7] & & SpaceWireReset\newline Goes ``H'' when the link-up sequence moves to ErrorReset.\newline Goes ``L'' when the link-up sequence moves to ErrorWait.\\ \hline
+linkStatus[8] & & Link established signal\newline Goes ``H'' when the link-up sequence moves to Run.\newline Goes ``L'' on link-down.\\ \hline
+linkStatus[9] & & ``H'' for one clock only when the Transmitter sends an N-Char.\\ \hline
+linkStatus[10] & & ``H'' for one clock only when the Receiver receives an N-Char.\\ \hline
+linkStatus[11] & & ``H'' for one clock only when the Receiver receives a NULL.\\ \hline
+linkStatus[12] & & ``H'' for one clock only when the Receiver receives an FCT.\\ \hline
+linkStatus[13] & & ``H'' for one clock only when the Receiver receives an EOP.\\ \hline
+linkStatus[14] & & ``H'' for one clock only when the Receiver receives an EEP.\\ \hline
+linkStatus[15] & & Reserved, fixed ``0''\\ \hline}
+\clearpage
+
+\subsection{SpaceWire Error Status}
+\vspace{-2mm}
+\newcommand{\errst}{\newline Goes ``L'' when the link-up sequence moves to ErrorReset.}
+\sigtable{
+errorStatus[7:0] & O & Link error information\\ \hline
+errorStatus[0] & & CharacterSequenceError\newline Goes ``H'' when an unexpected FCT or N-Char is received during the link-up sequence.\errst\\ \hline
+errorStatus[1] & & CreditError\newline Goes ``H'' when the CreditCount becomes 56 or more, or when an N-Char is received while the OutstandingCount is 0.\errst\\ \hline
+errorStatus[2] & & RxErr\newline Goes ``H'' when a ParityError, DisconnectError or ESCError is detected while EnableReceive is ``H''.\errst\\ \hline
+errorStatus[3] & & Reserved, fixed ``0''\\ \hline
+errorStatus[4] & & Parity Error\newline Goes ``H'' when a parity error is detected while EnableReceive is ``H''.\errst\\ \hline
+errorStatus[5] & & DisconnectError\newline Goes ``H'' when the data and strobe signals do not change for 850\,ns while EnableReceive is ``H''.\errst\\ \hline
+errorStatus[6] & & ESCError\newline Goes ``H'' when the control character received after an ESC character is not an FCT while EnableReceive is ``H''.\errst\\ \hline
+errorStatus[7] & & Reserved, fixed ``0''\\ \hline}
+
+\subsection{SpaceWire Statistical Information}
+\vspace{-2mm}
+\sigtable{
+statisticalInformationClear & I & Inputting ``H'' clears the statistical information.\newline Inputting ``L'' starts counting.\\ \hline
+statisticalInformation 8*[31:0] & O & Statistical information\\ \hline
+statisticalInformation\newline\hspace*{2mm}0 [31:0] & & Accumulated number of EOPs sent by the Transmitter\\ \hline
+statisticalInformation\newline\hspace*{2mm}1 [31:0] & & Accumulated number of EOPs received by the Receiver\\ \hline
+statisticalInformation\newline\hspace*{2mm}2 [31:0] & & Accumulated number of EEPs sent by the Transmitter\\ \hline
+statisticalInformation\newline\hspace*{2mm}3 [31:0] & & Accumulated number of EEPs received by the Receiver\\ \hline
+statisticalInformation\newline\hspace*{2mm}4 [31:0] & & Accumulated number of N-Chars sent by the Transmitter\\ \hline
+statisticalInformation\newline\hspace*{2mm}5 [31:0] & & Accumulated number of N-Chars received by the Receiver\\ \hline
+statisticalInformation\newline\hspace*{2mm}6 [31:0] & & Accumulated number of link-ups of the link-up sequence\\ \hline
+statisticalInformation\newline\hspace*{2mm}7 [31:0] & & Accumulated number of link-downs of the link-up sequence\\ \hline}
+\clearpage
+
+\subsection{RMAP Command Decode Information}
+The following signals allow the user-side module to check the operating status of the
+RMAP Target IP (decoded RMAP Command information and error information).
+The decoded RMAP Command fields are provided for command checking on the user side.
+
+\vspace{2pt}
+\sigtable{
+commandStateOut & O & Outputs the state of the RMAPDecoder module's state machine for Command packet decoding.\\ \hline
+replyStateOut & O & Outputs the state of the RMAPDecoder module's state machine for Reply packet encoding.\\ \hline
+ & & \\ \hline
+rmapLogicalAddressOut\newline[7:0] & O & Target logical address obtained by decoding the RMAP Command packet.\\ \hline
+rmapInstructionOut\newline[7:0] & O & Complete Instruction field (packet type, command, reply address length) of the RMAP Command packet.\\ \hline
+rmapCommandOut\newline[3:0] & O & RMAP command obtained by decoding the RMAP Command packet (Instruction bits 5 to 2).\\ \hline
+rmapKeyOut [7:0] & O & RMAP Key obtained by decoding the RMAP Command packet.\\ \hline
+rmapInitiatorLogical-\newline AddressOut [7:0] & O & Initiator logical address obtained by decoding the RMAP Command packet.\\ \hline
+rmapTransactionIDOut\newline[15:0] & O & Transaction identifier obtained by decoding the RMAP Command packet.\\ \hline
+rmapExtendedAddressOut\newline[7:0] & O & Extended address obtained by decoding the RMAP Command packet.\newline The bus address (busMasterAddressOut) is 32 bits; reject commands with a non-zero extended address unless the user side decodes it.\\ \hline
+rmapAddressOut [31:0] & O & RMAP address obtained by decoding the RMAP Command packet.\\ \hline
+rmapDataLengthOut\newline[23:0] & O & Data length obtained by decoding the RMAP Command packet.\\ \hline
+ & & \\ \hline
+requestAuthorization & O & Transaction request signal\newline After the header has been decoded, the header CRC found correct and the command found valid, asks the user for permission to access memory with the settings of the RMAP command items above (ECSS-E-ST-50-52C 5.3.3.4.8, 5.3.3.5). It stays ``H'' until authorizeIn or rejectIn is received.\\ \hline
+authorizeIn & I & Transaction authorization signal\newline Output ``H'' if, after checking the RMAP command information on the user side, access to memory is permitted.\newline If the user side does not need to check the RMAP command information, keep it at ``H'' at all times.\\ \hline
+rejectIn & I & Transaction reject signal\newline Output ``H'' if, after checking the RMAP command information on the user side, access to memory is refused.\newline When ``H'', an error reply is returned to the initiator if a reply is requested by the RMAP Command.\\ \hline
+replyStatusIn [7:0] & I & Status code resulting from the user side's analysis of the RMAP command after receiving requestAuthorization.\newline 0x00 when access to memory is permitted.\newline When access to memory is refused, set the error code to be replied, e.g.\ 0x03 (invalid key), 0x0A (command not implemented or not authorised) or 0x0C (invalid target logical address).\\ \hline
+rmapErrorCode [7:0] & O & Status code finally adopted by the RMAPDecoder.\newline 0x00 if there is no error.\newline If there is an error, it holds an error code conforming to the specification, or the value of the error code sent from the user side (replyStatusIn).\newline\rule{0pt}{14pt}A Header CRC error is reported to the user side as a general error (0x01).\\ \hline}
+\clearpage
+
+\subsection{BUS Signals}
+\vspace{-2mm}
+\sigtable{
+busMasterCycleOut & O & Cycle signal\\ \hline
+busMasterStrobeOut & O & Strobe signal\\ \hline
+busMasterAddressOut [31:0] & O & Address signal\\ \hline
+busMasterByteEnableOut\newline\hspace*{2mm}[3:0] or [1:0] or [0:0] & O & Read/write data byte enable\\ \hline
+busMasterDataIn\newline\hspace*{2mm}[31:0] or [15:0] or [7:0] & I & Data read from memory\\ \hline
+busMasterDataOut\newline\hspace*{2mm}[31:0] or [15:0] or [7:0] & O & Data written to memory\\ \hline
+busMasterWriteEnableOut & O & Write/Read select\newline 1 = Write\quad 0 = Read\\ \hline
+busMasterReadEnableOut & O & Read/Write select\newline 1 = Read\quad 0 = Write\newline Its function overlaps with busMasterWriteEnableOut, so it may be left open.\\ \hline
+busMasterAcknowledgeIn & I & Bus operation complete\\ \hline
+busMasterTimeOutErrorIn & I & Bus operation timeout\newline Input from the user side at any timing, e.g.\ when no Ack is returned for a long time or when an access to memory fails.\newline Error code 0x01 is output.\newline 1 = timeout occurred\quad 0 = no timeout\\ \hline}
+\begin{wide}
+\begin{tabular}{@{}p{6mm}@{}p{\dimexpr\linewidth-6mm}@{}}
+* & The cycle signal and the strobe signal are output with the same timing, so control may be based on either one of them.
+\end{tabular}
+\end{wide}
+
+\vspace{6mm}
+\subsection{Indication Signals}
+\vspace{-2mm}
+\begin{wide}\small
+\begin{tabularx}{\linewidth}{|p{40mm}|>{\centering\arraybackslash}p{10mm}|X|}
+\hline Signal name & I/O & Description\\ \hline
+errorIndication & O & Error indication signal\newline When a Write, Read or RMW command is executed and a memory access fails after memory access permission [authorizeIn = `1'] has been received, a one-shot signal synchronous to clock is output.\\ \hline
+writeDataIndication & O & Data write indication\newline When the write to memory finishes during a Write command operation, a one-shot signal synchronous to clock is output.\\ \hline
+readDataIndication & O & Data read indication\newline When the read from memory finishes during a Read command operation, a one-shot signal synchronous to clock is output.\\ \hline
+rmwDataIndication & O & Read-Modify-Write indication\newline When the memory read and write finish during an RMW command operation, a one-shot signal synchronous to clock is output.\\ \hline
+\end{tabularx}
+\end{wide}
+\clearpage
+
+% =============================================================================
+\section{Internal Bus Signal Operation Timing}
+The timing charts of the internal bus signals of the RMAP Target IP are shown below.
+
+\subsection{Write Operation}
+The timing chart below shows a Write operation performed by the RMAP Target IP with a
+32-bit bus width on memory or registers on the user side.
+
+\begin{wide}
+\vspace{2pt}
+\origfig{21}{70.2 445.9 25.6 160.2}
+\captionof{figure}{Write access timing chart of the RMAPTargetIP with the 32-bit bus width setting}
+\end{wide}
+
+\begin{circled}
+\item busMasterDataOut, busMasterAddressOut, busMasterByteEnableOut and
+  busMasterWriteEnableOut become valid, and at the same time busMasterStrobeOut goes ``H''.
+\item The user side writes the value of busMasterDataOut to the address specified by
+  busMasterAddressOut.
+\item The user side sets busMasterAcknowledgeIn to ``H'' to tell the RMAP Target IP that
+  the data write has finished.
+\item busMasterStrobeOut goes ``L''.
+\end{circled}
+
+\vspace{4pt}
+The timings Cycle1, 2 and 3 of busMasterAcknowledgeIn in Figure 4 show the
+busMasterAcknowledgeIn response in the following situations.
+
+\hspace*{6mm}\begin{tabular}{@{}l@{}}
+Cycle1: 4 wait cycles\\
+Cycle2: 1 wait cycle\\
+Cycle3: no wait\\[4pt]
+* Burst transfers are not supported.
+\end{tabular}
+\clearpage
+
+\subsection{Read Operation}
+The timing chart below shows a Read operation performed by the RMAP Target IP with a
+32-bit bus width on memory or registers on the user side.
+
+\begin{wide}
+\vspace{2pt}
+\origfig{22}{70.2 489.1 25.6 115.2}
+\captionof{figure}{Read access timing chart of the RMAPTargetIP with the 32-bit bus width setting}
+\end{wide}
+
+\begin{circled}
+\item busMasterAddressOut, busMasterByteEnableOut and busMasterReadEnableOut become
+  valid, and at the same time busMasterStrobeOut goes ``H''.
+\item The user side reads the data from the address specified by busMasterAddressOut and
+  outputs it to busMasterDataIn.
+\item The user side sets busMasterAcknowledgeIn to ``H'' to tell the RMAP Target IP that
+  the data read has finished.
+\item busMasterStrobeOut goes ``L''.
+\end{circled}
+
+\vspace{4pt}
+The timings Cycle1 and 2 of busMasterAcknowledgeIn in Figure 5 show the
+busMasterAcknowledgeIn response in the following situations.
+
+\hspace*{6mm}\begin{tabular}{@{}l@{}}
+Cycle1: 3 wait cycles\\
+Cycle2: 1 wait cycle\\[4pt]
+* Burst transfers are not supported.
+\end{tabular}
+\clearpage
+
+\subsection{Transaction Authorization Timing}
+The timing chart below shows the RMAP Command information input and output when the RMAP
+Target IP obtains permission from the user side to access memory.\\
+* All signals in the figure are outputs synchronous to clock.
+
+\begin{wide}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=1.12cm,y=1cm]
+  \def\te{13.55}
+  \draw[line width=0.6pt] (-3.3,0.62) rectangle (13.65,-9.0);
+  \node[tdtext,anchor=south east] at (13.62,-8.97) {2026-12-19};
+  \foreach \x in {1,...,11,12.5} \draw[tdgrid] (\x,0.45) -- (\x,-8.85);
+  \foreach \n/\y in {Clock/0, commandStateOut/-0.75, replyStateOut/-1.45,
+      rmapLogicalAddressOut/-2.0, rmapInstructionOut/-2.5, rmapCommandOut/-3.0,
+      rmapKeyOut/-3.5, rmapInitiatorLogicalAddressOut/-4.0, rmapTransactionIDOut/-4.5,
+      rmapExtendedAddressOut/-5.0, rmapAddressOut/-5.5, rmapDataLengthOut/-6.0,
+      requestAuthorization/-6.6, authorizeIn/-7.1, rejectIn/-7.6, replyStatusIn/-8.1,
+      rmapErrorCode/-8.6}
+    \node[tdname] at (-0.12,\y) {\n};
+  \begin{scope}
+  \clip (0,0.5) rectangle (\te,-8.9);
+  \draw[tdline] (-0.5,-0.13) \foreach \x in {1,...,11,12.5}
+    { -- (\x,-0.13) -- (\x,0.13) -- ({\x+0.18},0.13) -- ({\x+0.18},-0.13) } -- (14,-0.13);
+  \tdbus[0.37]{-0.75}{-0.5/1/IDLE, 1/2/{Logical\\Address}, 2/3/{Protocol\\ID},
+    3/4/{Instruction}, 4/5/Key, 5/6/{Initiator\\Logical\\Address}, 6/7/{Transaction\\ID},
+    7/8/{Extended\\Address}, 8/9/{Data\\Address}, 9/10/{Data\\Length}, 10/11/{Header\\CRC},
+    11/12.5/{Authorization}, 12.5/14/{Data}}
+  \tdbus{-1.45}{-0.5/14/IDLE}
+  \tdbus{-2.0}{-0.5/2/xxxxxxxx, 2/14/Valid}
+  \tdbus{-2.5}{-0.5/4/xxxxxxxx, 4/14/Valid}
+  \tdbus{-3.0}{-0.5/4/xxxx, 4/14/Valid}
+  \tdbus{-3.5}{-0.5/5/xxxxxxxx, 5/14/Valid}
+  \tdbus{-4.0}{-0.5/6/xxxxxxxx, 6/14/Valid}
+  \tdbus{-4.5}{-0.5/7/xxxxxxxxxxxxxxxx, 7/14/Valid}
+  \tdbus{-5.0}{-0.5/8/xxxxxxxx, 8/14/Valid}
+  \tdbus{-5.5}{-0.5/9/xxxxxxxx, 9/14/Valid}
+  \tdbus{-6.0}{-0.5/10/xxxxxx, 10/14/Valid}
+  \tdbit{-6.6}{0}{11.25/1, 12.75/0, 14/0}
+  \tdbit{-7.1}{0}{11.8/1, 13.0/0, 14/0}
+  \tdbit{-7.6}{0}{14/0}
+  \tdbus{-8.1}{-0.5/11.8/xxxxxxxx, 11.8/14/Valid}
+  \tdbus{-8.6}{-0.5/14/xxxxxxxx}
+  \end{scope}
+\end{tikzpicture}}
+\captionof{figure}{Memory access authorization timing chart 1}
+\end{wide}
+
+\begin{circled}[itemsep=4pt]
+\item When decoding of the LogicalAddress field of the RMAPCommand finishes, the
+  rmapLogicalAddressOut signal becomes valid. Likewise, rmapInstructionOut,
+  rmapCommandOut, rmapKeyOut, rmapInitiatorLogicalAddressOut, rmapTransactionIDOut,
+  rmapExtendedAddressOut, rmapAddressOut and rmapDataLengthOut each become valid when
+  decoding of the corresponding RMAPCommand field finishes.
+\item When the received HeaderCRC has been checked and found correct, and the command is
+  valid and can be executed with the configured bus width, commandStateOut moves to
+  commandStateAuthorization. One clock later the RMAP Target IP sets the transaction
+  request signal (requestAuthorization) to ``H'' to obtain permission from the user
+  module to access memory.\\
+  Decoding of the RMAPCommand is suspended while commandStateOut is
+  commandStateAuthorization.\\
+  A packet with a header CRC error never reaches this state and is discarded without a
+  reply. An invalid command code, an unused packet type or a data length/address
+  combination that the bus cannot handle is answered with an error reply without
+  asserting requestAuthorization.
+\item In the user-side module, check the RMAPCommand information sent from the RMAP
+  Target IP. If access is permitted, set the transaction authorization signal
+  (authorizeIn) to ``H''. Otherwise, set the transaction reject signal (rejectIn) to
+  ``H'' and the error code to reply on replyStatusIn.\\
+  Two clocks after the transaction authorization signal (authorizeIn) goes ``H'',
+  commandStateOut leaves commandStateAuthorization and decoding of the RMAPCommand
+  resumes. If authorizeIn is held at ``H'' at all times, commandStateAuthorization lasts
+  one clock.
+\item The transaction request signal (requestAuthorization) falls to ``L'' one clock
+  after commandStateOut leaves commandStateAuthorization (to commandStateData,
+  commandStateDataCRC, commandStateDataEOP or commandStateWaitEOP).\\
+  Hold the transaction authorization signal (authorizeIn) or the transaction reject
+  signal (rejectIn) until the transaction request signal (requestAuthorization) falls,
+  then drop it to ``L''.
+\item When commandStateOut reaches IDLE, the value of rmapErrorCode becomes valid.
+\end{circled}
+\clearpage
+
+\begin{wide}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=0.5cm,y=1cm]
+  \def\te{28}
+  \draw[line width=0.6pt] (-8.2,1.0) rectangle (28.4,-8.8);
+  \node[tdtext,anchor=south east] at (28.35,-8.77) {2026-12-19};
+  \foreach \x in {-1,...,27} \draw[tdgrid] (\x,0.45) -- (\x,-8.6);
+  \foreach \n/\y in {Clock/0, commandStateOut/-0.65, replyStateOut/-1.2,
+      rmapLogicalAddressOut/-1.7, rmapInstructionOut/-2.2, rmapCommandOut/-2.7,
+      rmapKeyOut/-3.2, rmapInitiatorLogicalAddressOut/-3.7, rmapTransactionIDOut/-4.2,
+      rmapExtendedAddressOut/-4.7, rmapAddressOut/-5.2, rmapDataLengthOut/-5.7,
+      requestAuthorization/-6.3, authorizeIn/-6.8, rejectIn/-7.3, replyStatusIn/-7.8,
+      rmapErrorCode/-8.3}
+    \node[tdname] at (-1.25,\y) {\n};
+  \node[tdtext] (wb) at (23.5,0.78) {WaitBusAccessEnd};
+  \begin{scope}
+  \clip (-1,0.5) rectangle (\te,-8.7);
+  \draw[tdline] (-1.5,-0.13) \foreach \i in {-1,...,27}
+    { -- (\i,-0.13) -- (\i,0.13) -- ({\i+0.5},0.13) -- ({\i+0.5},-0.13) } -- (29,-0.13);
+  \tdbus[0.15]{-0.65}{-2/2/{}, 2/7/HeaderCRC, 7/12/Authorization, 12/16.5/Data, 16.5/20.5/DataCRC,
+    20.5/23/EOP, 23/24/{}, 24/29/IDLE}
+  \node[tdtext] at (0.5,-0.65) {DataLength};
+  \tdbus{-1.2}{-2/25/IDLE, 25/29/{Initiator LA}}
+  \foreach \y in {-1.7,-2.2,-2.7,-3.2,-3.7,-4.2,-4.7,-5.2} {\tdbus{\y}{-2/29/Valid}}
+  \tdbus{-5.7}{-2/1/xxxxxx, 1/29/Valid}
+  \tdbit[-1.5]{-6.3}{0}{8/1, 13/0, 29/0}
+  \tdbit[-1.5]{-6.8}{0}{10/1, 14/0, 29/0}
+  \tdbit[-1.5]{-7.3}{0}{29/0}
+  \tdbus{-7.8}{-2/10/xxxxxxxx, 10/16.5/Valid, 16.5/29/{}}
+  \tdbus{-8.3}{-2/24/xxxxxxxx, 24/29/Valid}
+  \end{scope}
+  \draw[->,>={Stealth[length=1.2mm]},line width=0.4pt] (wb.south) -- (23.5,-0.45);
+  \tdbreak{16.5}{0.5}{-8.6}
+  \tdbreak{20.5}{0.5}{-8.6}
+\end{tikzpicture}}
+\captionof{figure}{Memory access authorization timing chart 2}
+\end{wide}
+\clearpage
+
+% =============================================================================
+\section{Package}
+The declarations made in RMAPTargetIPPackage are shown below.
+\subsection{Constant Declarations}
+\vspace{-1mm}
+\begin{wide}\small
+\begin{tabularx}{\linewidth}{|p{36mm}|p{22mm}|p{15mm}|X|}
+\hline Constant name & type & Bit width & Description\\ \hline
+cBusWidth & integer & 8 to 32 & Sets the bus width of the internal bus: 8, 16 or 32 (section 5.1).\newline
+  Normally used by assigning it to gBusWidth.\\ \hline
+cRMAPCRCRevision & std\_logic & 1 & CRC revision\newline\hspace*{3mm}0 = Revision E\newline\hspace*{3mm}1 = Revision F (ECSS-E-ST-50-52C)\newline The default value is set to 1.\\ \hline
+\end{tabularx}
+\end{wide}
+
+\subsection{State Machine Declarations}
+\vspace{-1mm}
+\begin{wide}\small
+\begin{tabularx}{\linewidth}{|p{26mm}|p{58mm}|X|}
+\hline
+\multicolumn{2}{|l|}{\diagbox[width=84mm+2\tabcolsep,height=9mm]{}{}} & \makecell[c]{Description}\\ \hline
+\rule{0pt}{18pt}StateMachine name & commandStateMachine & State machine indicating the RMAPCommand field currently being decoded.\\ \hline
+\multirow{18}{*}{\makecell[tl]{\hspace*{2mm}State name}}
+ & \rule{0pt}{12pt}commandStateIdle & Decoding stopped\\[3pt] \cline{2-3}
+ & \rule{0pt}{12pt}commandStateTargetLogicalAddress & [Target logical address]\\[3pt] \cline{2-3}
+ & commandStateProtocolID & [Protocol ID]\\ \cline{2-3}
+ & commandStateInstruction & [Instruction]\\ \cline{2-3}
+ & commandStateKey & [Key]\\ \cline{2-3}
+ & commandStateReplyAddress & [Reply address]\\ \cline{2-3}
+ & commandStateInitiatorLogicalAddress & [Initiator logical address]\\ \cline{2-3}
+ & commandStateTransactionID & [Transaction ID]\\ \cline{2-3}
+ & commandStateExtendedAddress & [Extended address]\\ \cline{2-3}
+ & commandStateAddress & [Address]\\ \cline{2-3}
+ & commandStateDataLength & [Data length]\\ \cline{2-3}
+ & commandStateHeaderCRC & [Header CRC]\\ \cline{2-3}
+ & commandStateAuthorization & Header CRC correct; waits for authorizeIn or rejectIn (requestAuthorization).\\ \cline{2-3}
+ & commandStateData & [Data]\\ \cline{2-3}
+ & commandStateDataCRC & [Data CRC]\\ \cline{2-3}
+ & commandStateDataEOP & [Data]\\ \cline{2-3}
+ & commandStateWaitEOP & [EOP]\\ \cline{2-3}
+ & \rule{0pt}{12pt}commandStateWaitBusAccessEnd & Waits in this state until the bus access finishes.\\ \hline
+\end{tabularx}
+\end{wide}
+\clearpage
+
+% =============================================================================
+\section{File Structure}
+The file structure of the RMAP Target IP is shown below, in compile order. The
+SpaceWire CODEC IP (SpaceWireCODECIP, SpaceWireCODECIPPackage) is a separate product and
+is compiled first.
+
+\vspace{2pt}
+\begin{wide}\small
+\begin{tabularx}{\linewidth}{|p{70mm}|X|}
+\hline File name & Description\\ \hline
+RMAPTargetIPPackage.vhdl & Constant declaration package for bus width and CRC revision; state machine types\\ \hline
+RMAPTargetIPBufferFIFO8x2k.vhdl & 2048-byte buffer FIFO (generic VHDL, inferred block RAM)\\ \hline
+RMAPTargetIPCRCRom.vhdl & CRC ROM, revision E and F tables (generic VHDL, computed at elaboration)\\ \hline
+RMAPTargetIPDecoder.vhdl & RMAP decode module\\ \hline
+RMAPTargetIPDMAController.vhdl & RMAP packet \textless{}--\textgreater{} bus signal conversion module\\ \hline
+RMAPTargetIP.vhdl & RMAP Target IP top module\\ \hline
+ & \\ \hline
+testbench/tb\_RMAPTargetIPPrimitives.vhdl & Self-checking testbench for the buffer FIFO and the CRC ROM\\ \hline
+testbench/tb\_RMAPTargetIP.vhdl & ECSS-E-ST-50-52C compliance testbench (section 15)\\ \hline
+testbench/tb\_SpaceWireCODECIP\_model.vhdl & Behavioural model of the SpaceWire CODEC FIFO interface (simulation only)\\ \hline
+testbench/tb\_SpaceWireCODECIPPackage.vhdl & Stand-in for SpaceWireCODECIPPackage (simulation only)\\ \hline
+\end{tabularx}
+\end{wide}
+
+\begin{tabular}{@{}p{6mm}@{}l@{}}
+* & The character encoding of the above sources is UTF-8.\\[6pt]
+* & No vendor-specific IP cores are needed. The Xilinx and Altera wrappers and IP core\\
+  & files of the original release (Ver.0.30) have been removed.
+\end{tabular}
+
+\vspace{14mm}
+\section{Performance}
+The resource usage of the RMAP Target IP is shown below.\footnote{These figures are from the original release (Ver.0.30), measured with the Xilinx FIFO and ROM cores. They have not been re-measured for the vendor-independent FIFO and ROM and the Ver.0.40 decoder changes; block RAM use is expected to be similar.}
+
+\vspace{4pt}
+\hspace*{2mm}$\cdot$ Device\hspace{8mm} Xilinx Spartan-6 XC6SLX100T\\
+\hspace*{2mm}$\cdot$ Synthesis tool ISE 14.6
+
+\vspace{4pt}
+Resource usage varies with the synthesis options and the device.
+
+\vspace{4pt}
+\small
+\begin{tabular}{|p{36mm}|p{17mm}|p{12mm}|p{12mm}|p{22mm}|p{15mm}|p{14mm}|}
+\hline
+\multirow{2}{*}{Module name} & \multirow{2}{*}{Flip-Flops} & \multirow{2}{*}{LUT} & \multirow{2}{*}{Slices} & Distributed RAM & \multicolumn{2}{l|}{Block RAM}\\ \cline{6-7}
+ & & & & (in LUT) & 16BWER & 8BWER\\ \hline
+RMAPTargetIP        & 2071 & 2084 & 1186 & 36 & 2 & 2\\ \hline
+SpaceWireCODECIP    & 699  & 722  & 363  & 36 & 0 & 0\\ \hline
+RMAPTargetIPDecoder & 751  & 891  & 449  & 0  & 2 & 2\\ \hline
+RMAPDMAController   & 548  & 753  & 432  & 0  & 0 & 0\\ \hline
+\end{tabular}
+\normalsize
+\clearpage
+
+% =============================================================================
+\section{Timing Constraints}
+\subsection{ucf File}
+Timing constraints are required to ensure the correct timing of the synthesized circuit.\\
+Timing constraints are required for all clock domain crossings.
+
+\vspace{4pt}
+The timing constraints for a SpaceWire communication rate of 100\,Mbps and an internal
+bus operating speed of 50\,MHz are shown below.
+
+\vspace{4pt}
+\begin{tabular}{@{}l@{}}
+clock = 50MHz\\
+transmitClock = 100MHz\\
+receiveClock = 166.6MHz
+\end{tabular}
+
+\begin{lstlisting}[xleftmargin=0mm]
+NET "clock"            TNM_NET = "SYS_CLK";
+
+NET "transmitClock"    TNM_NET = "TX_CLK";
+
+NET "receiveClock"     TNM_NET = "RX_CLK";
+
+TIMESPEC TS_SYS_CLK_to_TX_CLK  = FROM  "SYS_CLK" TO "TX_CLK" TIG;
+TIMESPEC TS_TX_CLK_to_SYS_CLK  = FROM  "TX_CLK" TO "SYS_CLK" TIG;
+TIMESPEC TS_TX_CLK_to_RX_CLK   = FROM  "TX_CLK" TO "RX_CLK" TIG;
+TIMESPEC TS_RX_CLK_to_TX_CLK   = FROM  "RX_CLK" TO "TX_CLK" TIG;
+TIMESPEC TS_SYS_CLK_to_RX_CLK  = FROM  "SYS_CLK" TO "RX_CLK" TIG;
+TIMESPEC TS_RX_CLK_to_SYS_CLK  = FROM  "RX_CLK" TO "SYS_CLK" TIG;
+
+TIMESPEC "TS_clk"   = PERIOD "SYS_CLK" 20 ns HIGH 50 %;
+TIMESPEC "TS_txclk" = PERIOD "TX_CLK" 10 ns HIGH 50 %;
+TIMESPEC "TS_rxclk" = PERIOD "RX_CLK" 6 ns HIGH 50 %;
+\end{lstlisting}
+\clearpage
+
+\subsection{Clocks}
+Clock, TransmitClock and ReceiveClock must be supplied to the RMAP Target IP.
+
+\vspace{4pt}
+\begin{tabular}{@{}p{30mm}l@{}}
+clock         & : Bus operating clock\\
+transmitClock & : SpaceWire transmit clock\\
+receiveClock  & : SpaceWire receive clock
+\end{tabular}
+
+\vspace{8pt}
+The recommended clocks for a SpaceWire communication rate of 100\,Mbps are shown below.
+
+\vspace{4pt}
+\begin{tabular}{@{}p{30mm}l@{}}
+Clock         & 50-100MHz\\
+TransmitClock & 100.0MHz\\
+ReceiveClock  & 166.6MHz
+\end{tabular}
+
+\vspace{8pt}
+Input clock conditions\\
+$\cdot$ Supply a ReceiveClock with a frequency of about 1.5 times the receive rate.\\
+$\cdot$ When TransmitClock is used below 100\,MHz, lower ReceiveClock by the same ratio.
+
+\vspace{6pt}
+\hspace*{6mm}For details, refer to the Open-source SpaceWire CODEC IP Core User Manual.
+
+\vspace{8pt}
+Example: when TransmitClock is used at 50\,MHz.
+
+\vspace{4pt}
+\begin{tabular}{@{}p{30mm}l@{}}
+Clock         & 50.0MHz\\[6pt]
+TransmitClock & 50.0MHz\\[6pt]
+ReceiveClock  & 83.3MHz
+\end{tabular}
+\clearpage
+
+% =============================================================================
+\section{Conformance to ECSS-E-ST-50-52C}
+The RMAP Target IP implements the RMAP target of ECSS-E-ST-50-52C (5 February 2010) with
+CRC revision F (cRMAPCRCRevision = 1). The table below shows how the target handles each
+command and error condition. The error codes are those of Table 5-4 of the standard; the
+code is reported on rmapErrorCode and, if the command requests a reply, in the Status
+field of the Reply packet.
+
+\vspace{4pt}
+\begin{wide}\small
+\begin{tabularx}{\linewidth}{|X|>{\centering\arraybackslash}p{19mm}|p{30mm}|p{40mm}|}
+\hline
+Condition & Error code & Reply & Memory\\ \hline
+Command executed normally & 0x00 & If requested\textsuperscript{*1} & Accessed\\ \hline
+Data Length 0 & 0x00 & If requested\textsuperscript{*1} & Not accessed\\ \hline
+Header CRC error & (0x01) & None & Not accessed\\ \hline
+Incomplete header (EOP or EEP within the header) & -- & None & Not accessed\\ \hline
+Protocol identifier other than 0x01 & -- & None (discarded) & Not accessed\\ \hline
+Reply packet (packet type 0b00) received & (0x02) & None (discarded) & Not accessed\\ \hline
+Unused packet type (0b10, 0b11) & 0x02 & If reply bit set & Not accessed\\ \hline
+Invalid command code (0b0000, 0b0001, 0b0100, 0b0101, 0b0110) & 0x02 & If reply bit set & Not accessed\\ \hline
+Data length and address not supported by the bus width (sections 7.2.2, 7.2.3) & 0x0A & If requested & Not accessed\\ \hline
+Rejected by the user side (rejectIn) & replyStatusIn & If requested & Not accessed\\ \hline
+RMW Data Length other than 0x00, 0x02, 0x04, 0x06, 0x08 & 0x0B & Yes & Not accessed\\ \hline
+Verify Data Before Write with Data Length above 2048 & 0x09 & If requested & Not written\\ \hline
+Data CRC error, verified write or RMW & 0x04 & If requested & Not written\\ \hline
+Data CRC error, write without verify & 0x04 & If requested, after the data has been written & Data Length bytes written\textsuperscript{*2}\\ \hline
+Early EOP in the data (also directly after the header) & 0x05 & If requested & Verified write, RMW: not written. Write without verify: partly written\\ \hline
+EEP in the data & 0x07 & If requested; none if the EEP directly follows the header & Verified write, RMW: not written. Write without verify: partly written\\ \hline
+More data than the Data Length (write, RMW) & 0x06 & If requested & Verified write, RMW: not written. Write without verify: Data Length bytes written\\ \hline
+Data characters after the header of a Read command & 0x06 & Yes & Not read\\ \hline
+Memory error during a write (busMasterTime\-OutErrorIn) & 0x01 & If requested & Writing stopped\\ \hline
+Memory error during a read (busMasterTime\-OutErrorIn) & 0x01 & Header with Data Length 0, terminated by EEP\textsuperscript{*3} & Reading stopped\\ \hline
+\end{tabularx}
+\end{wide}
+
+\vspace{2pt}
+{\small
+\begin{tabular}{@{}p{8mm}@{}p{146mm}@{}}
+*1 & Read and RMW commands always request a reply. A Read or RMW reply with Data Length 0 has an empty data field and data CRC 0x00.\\
+*2 & With a write without verify the data is transferred to memory as it arrives, and the data CRC error is reported after the transfer (5.3.3.6.10, NOTE~1).\\
+*3 & The read data is buffered before the reply header is sent, so the error is reported in the header status, and the packet is terminated by an EEP (5.4.3.10~c).\\
+\end{tabular}}
+
+\vspace{6pt}
+Other points:
+\begin{itemize}
+\item \textbf{Authorization.} The header information is passed to the user side, and
+  requestAuthorization asserted, only after the header CRC has been checked and found
+  correct (5.3.3.4.8, 5.3.3.5); see section 10.3. Key and target logical address are
+  checked by the user side, which rejects with 0x03 (invalid key) or 0x0C (invalid
+  target logical address).
+\item \textbf{Extended address.} The extended address is passed to the user side on
+  rmapExtendedAddressOut but is not part of the 32-bit bus address. Reject commands
+  with a non-zero extended address (e.g.\ with 0x0A) unless the user side decodes it.
+\item \textbf{Reply address.} Leading 0x00 bytes of the Reply Address field are not sent;
+  a Reply Address consisting only of 0x00 bytes is sent as a single 0x00 byte (5.1.6).
+\item \textbf{Bus transfers.} A new command is not accepted until the bus transfer of the
+  previous command has finished.
+\end{itemize}
+
+\vspace{6pt}
+\textbf{Verification.} The behaviour above is checked by the self-checking testbench
+testbench/tb\_RMAPTargetIP.vhdl. It builds each command packet byte by byte, predicts
+the Reply packet from the standard and compares it character by character (including
+reply address, CRCs and EOP/EEP), compares the whole target memory with a shadow copy
+after every test, and adds random bus wait states, transmit FIFO back-pressure, bus
+time-outs and user-side response delays. All 130 checks pass with 8-, 16- and 32-bit
+bus widths (ModelSim, Intel Starter Edition 20.1).
+
+\end{document}

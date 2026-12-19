@@ -32,7 +32,9 @@ package RMAPTargetIPPackage is
 -- ============================================================================
     constant cBusWidth        : integer range 8 to 32 := 8;  -- 8 = 8bit, 16 = 16bit, 32 = 32bit,
     constant cRMAPCRCRevision : std_logic             := '1';  --(0:Rev.e, 1:Rev.f)
-    constant cUseDevice       : integer range 0 to 1  := 1;  -- 0 = Altera,  1 = Xilinx
+    -- The buffer FIFOs and
+    -- CRC ROM are now vendor-independent VHDL (RMAPTargetIPBufferFIFO8x2k,
+    -- RMAPTargetIPCRCRom).
 
 -- ============================================================================
 --  Declare State Mchine
@@ -50,6 +52,7 @@ package RMAPTargetIPPackage is
         commandStateAddress,
         commandStateDataLength,
         commandStateHeaderCRC,
+        commandStateAuthorization,      -- header CRC OK, waiting for authorizeIn/rejectIn
         commandStateData,
         commandStateDataCRC,
         commandStateDataEOP,

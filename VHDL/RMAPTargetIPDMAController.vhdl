@@ -112,7 +112,7 @@ architecture behavioral of RMAPTargetIPDMAController is
     signal iReadModifyWriteAddressOut    : std_logic_vector (31 downto 0);
     signal iReadModifyWriteBufferCount   : std_logic_vector (3 downto 0);
     signal iReadModifyWriteDataLength    : std_logic_vector (2 downto 0);
-    signal iReadModifyWriteByteCount     : integer range 0 to 4;
+    signal iReadModifyWriteByteCount     : integer range 0 to 7;  -- 0 to 7: intermediate value 5 is assigned (then overridden) in RMW states; 0 to 4 fails in simulation
     signal iReadModifyWriteReadData      : std_logic_vector (31 downto 0);
     signal iReadModifyWriteReadDataCount : integer range 0 to 3;
     signal iReadModifyWriteWriteData     : std_logic_vector (31 downto 0);
@@ -879,7 +879,7 @@ begin
             end if;
 
             if (iReadModifyWriteCommand = '1' and iDMAReadBufferWriteEnable = '1') then
-                iReadModifyWriteReadDataCount                                                                              <= iReadModifyWriteReadDataCount + 1;
+                iReadModifyWriteReadDataCount                                                                              <= (iReadModifyWriteReadDataCount + 1) mod 4;  -- 2-bit counter, wraps as in hardware
                 iReadModifyWriteReadData(31 - 8*iReadModifyWriteReadDataCount downto 24 - 8*iReadModifyWriteReadDataCount) <= idmaReadBufferWriteData;
             end if;
 ------------------------------------------
