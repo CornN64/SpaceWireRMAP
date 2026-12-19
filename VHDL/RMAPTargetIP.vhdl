@@ -28,12 +28,15 @@ use IEEE.STD_LOGIC_ARITH.all;
 use IEEE.STD_LOGIC_UNSIGNED.all;
 
 library work;
-use work.SpaceWireCODECIPPackage.all;
 use work.RMAPTargetIPPackage.all;
 
+-- The SpaceWire CODEC (entity SpaceWireCODECIP, repository SpaceWireCODECIP_100MHz)
+-- is used unmodified: compile its VHDL sources into the same library before this
+-- file. The CODEC needs no package of its own.
 entity RMAPTargetIP is
     generic (
-        gBusWidth : integer range 8 to 32 := 32);  -- 8 = 8bit, 16 = 16bit, 32 = 32bit,
+        gBusWidth : integer range 8 to 32 := 32;  -- 8 = 8bit, 16 = 16bit, 32 = 32bit,
+        gLoopBack : integer range 0 to 1  := 0);  -- passed to the CODEC: 1 = loopback test mode
     port (
         clock : in std_logic;
         reset : in std_logic;
@@ -100,57 +103,57 @@ entity RMAPTargetIP is
         readDataIndication  : out std_logic;
         rmwDataIndication   : out std_logic;
 
-        -- statistics                                    
+        -- statistics: eight 32-bit counters, MSB downto LSB: LinkDownCount,
+        -- LinkUpCount, ReceiveByteCount, TransmitByteCount, ReceiveEEPCount,
+        -- TransmitEEPCount, ReceiveEOPCount, TransmitEOPCount (as the CODEC)
         statisticalInformationClear : in  std_logic;
-        statisticalInformation      : out bit32X8Array
+        statisticalInformation      : out std_logic_vector (8*32-1 downto 0)
         );
 end RMAPTargetIP;
 
 architecture behavioral of RMAPTargetIP is
 
+    -- Matches entity SpaceWireCODECIP of SpaceWireCODECIP_100MHz port for port.
     component SpaceWireCODECIP is
+        generic (
+            LoopBack : integer := 0
+            );
         port (
             clock                       : in  std_logic;
             transmitClock               : in  std_logic;
             receiveClock                : in  std_logic;
             reset                       : in  std_logic;
---
             transmitFIFOWriteEnable     : in  std_logic;
-            transmitFIFODataIn          : in  std_logic_vector (8 downto 0);
+            transmitFIFODataIn          : in  std_logic_vector(8 downto 0);
             transmitFIFOFull            : out std_logic;
-            --transmitFIFODataCount   : out std_logic_vector (5 downto 0);
+            transmitFIFODataCount       : out std_logic_vector(5 downto 0);
             receiveFIFOReadEnable       : in  std_logic;
-            receiveFIFODataOut          : out std_logic_vector (8 downto 0);
-            --receiveFIFOEmpty        : out std_logic; 
-            --receiveFIFOFull         : out std_logic;
-            receiveFIFODataCount        : out std_logic_vector (5 downto 0);
---
+            receiveFIFODataOut          : out std_logic_vector(8 downto 0);
+            receiveFIFOFull             : out std_logic;
+            receiveFIFOEmpty            : out std_logic;
+            receiveFIFODataCount        : out std_logic_vector(5 downto 0);
             tickIn                      : in  std_logic;
-            timeIn                      : in  std_logic_vector (5 downto 0);
-            controlFlagsIn              : in  std_logic_vector (1 downto 0);
+            timeIn                      : in  std_logic_vector(5 downto 0);
+            controlFlagsIn              : in  std_logic_vector(1 downto 0);
             tickOut                     : out std_logic;
-            timeOut                     : out std_logic_vector (5 downto 0);
-            controlFlagsOut             : out std_logic_vector (1 downto 0);
---
+            timeOut                     : out std_logic_vector(5 downto 0);
+            controlFlagsOut             : out std_logic_vector(1 downto 0);
             linkStart                   : in  std_logic;
             linkDisable                 : in  std_logic;
             autoStart                   : in  std_logic;
             linkStatus                  : out std_logic_vector(15 downto 0);
-            errorStatus                 : out std_logic_vector (7 downto 0);
-            transmitClockDivideValue    : in  std_logic_vector (5 downto 0);
+            errorStatus                 : out std_logic_vector(7 downto 0);
+            transmitClockDivideValue    : in  std_logic_vector(5 downto 0);
             creditCount                 : out std_logic_vector(5 downto 0);
             outstandingCount            : out std_logic_vector(5 downto 0);
---          
             transmitActivity            : out std_logic;
             receiveActivity             : out std_logic;
---
-            spaceWireDataOut            : out std_logic;
-            spaceWireStrobeOut          : out std_logic;
-            spaceWireDataIn             : in  std_logic;
-            spaceWireStrobeIn           : in  std_logic;
---
-            statisticalInformationClear : in  std_logic;
-            statisticalInformation      : out bit32X8Array
+            dout                        : out std_logic;    -- spaceWireDataOut
+            sout                        : out std_logic;    -- spaceWireStrobeOut
+            din                         : in  std_logic;    -- spaceWireDataIn
+            sin                         : in  std_logic;    -- spaceWireStrobeIn
+            statisticalInformation      : out std_logic_vector(8*32-1 downto 0);
+            statisticalInformationClear : in  std_logic
             );
     end component;
 
@@ -268,6 +271,7 @@ architecture behavioral of RMAPTargetIP is
     
 begin
     spaceWireCODEC : SpaceWireCODECIP
+        generic map (LoopBack => gLoopBack)
         port map (
             clock                       => clock,
             transmitClock               => transmitClock,
@@ -277,11 +281,11 @@ begin
             transmitFIFOWriteEnable     => transmitFIFOWriteEnable,
             transmitFIFODataIn          => transmitFIFODataIn,
             transmitFIFOFull            => transmitFIFOFull,
-            --transmitFIFODataCount     => open,
+            transmitFIFODataCount       => open,
             receiveFIFOReadEnable       => receiveFIFOReadEnable,
             receiveFIFODataOut          => receiveFIFODataOut,
-            --receiveFIFOFull           => open,
-            --receiveFIFOEmpty          => open,
+            receiveFIFOFull             => open,
+            receiveFIFOEmpty            => open,
             receiveFIFODataCount        => receiveFIFODataCount,
             -- time code
             tickIn                      => tickIn,
@@ -299,11 +303,13 @@ begin
             transmitClockDivideValue    => transmitClockDivideValue,
             creditCount                 => open,
             outstandingCount            => open,
+            transmitActivity            => open,
+            receiveActivity             => open,
             -- serial i/o        
-            spaceWireDataOut            => spaceWireDataOut,
-            spaceWireStrobeOut          => spaceWireStrobeOut,
-            spaceWireDataIn             => spaceWireDataIn,
-            spaceWireStrobeIn           => spaceWireStrobeIn,
+            dout                        => spaceWireDataOut,
+            sout                        => spaceWireStrobeOut,
+            din                         => spaceWireDataIn,
+            sin                         => spaceWireStrobeIn,
             -- statistics            
             statisticalInformationClear => statisticalInformationClear,
             statisticalInformation      => statisticalInformation

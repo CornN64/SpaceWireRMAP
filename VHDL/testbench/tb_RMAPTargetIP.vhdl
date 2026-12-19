@@ -30,7 +30,6 @@ use IEEE.NUMERIC_STD.all;
 use IEEE.MATH_REAL.all;
 use std.textio.all;
 
-use work.SpaceWireCODECIPPackage.all;
 use work.RMAPTargetIPPackage.all;
 use work.tb_RMAPCodecModelPackage.all;
 
@@ -105,7 +104,7 @@ architecture sim of tb_RMAPTargetIP is
     signal writeDataIndication   : std_logic;
     signal readDataIndication    : std_logic;
     signal rmwDataIndication     : std_logic;
-    signal statisticalInformation : bit32X8Array;
+    signal statisticalInformation : std_logic_vector (8*32-1 downto 0);
 
     signal memory         : memArray := initMemory;
     signal authRequests   : natural  := 0;

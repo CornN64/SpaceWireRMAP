@@ -176,6 +176,9 @@ Ver.0.40 & 2026/12/19 & Revised for the vendor-independent core with the ECSS-E-
          &            & 4.3. RMAPDecoder: authorization after the header CRC check. & \\
          &            & 7. RMAP Data Length and Address: Data Length 0, RMW data lengths. & \\
          &            & 8. Data Flow: text and [Figure 3] updated. & \\
+         &            & 9. Signals: uses the SpaceWireCODECIP\_100MHz CODEC unmodified; & \\
+         &            & \hspace*{4mm}gLoopBack generic added; statisticalInformation is a & \\
+         &            & \hspace*{4mm}std\_logic\_vector (8*32-1 downto 0); no CODEC package needed. & \\
          &            & 9.6. RMAP Command Decode Information: rmapInstructionOut, & \\
          &            & \hspace*{4mm}rmapInitiatorLogicalAddressOut, rmapTransactionIDOut and & \\
          &            & \hspace*{4mm}rmapExtendedAddressOut added; requestAuthorization updated. & \\
@@ -407,9 +410,10 @@ Address\hspace{6mm} & 0x0000 & 0 & 1 & 2 & 3\\ \cline{3-6}
   declared in the library. It contains the internal bus bit width setting
   [cBusWidth] and the type declarations of the state machines for Command packet
   decoding and Reply packet encoding.
-\item Likewise, declare in the library [SpaceWireCODECIPPackage], which contains the
-  type declaration of the array that stores the statistical information output by the
-  SpaceWire CODEC IP.
+\item From Ver.0.40 no SpaceWire CODEC package is needed. The SpaceWire CODEC IP
+  (entity SpaceWireCODECIP of the SpaceWireCODECIP\_100MHz release) is used unmodified;
+  compile its sources into the same library first. The statistical information is a
+  plain std\_logic\_vector (8*32-1 downto 0), as output by the CODEC.
 \end{itemize}
 
 \vspace{6pt}
@@ -422,7 +426,6 @@ use\quad ieee.std\_logic\_1164.all;\\
 use\quad ieee.std\_logic\_arith.all;\\
 use\quad ieee.std\_logic\_unsigned.all;\\[8pt]
 library\quad work;\\
-use\quad work.SpaceWireCODECIPPackage.all;\\
 use\quad work.RMAPTargetIPPackage.all;
 \cutline
 \small\vspace{-4pt}
@@ -431,7 +434,7 @@ signal\quad busMasterByteEnableOut & : & std\_logic\_vector\quad ((cBusWidth/8) 
 signal\quad busMasterDataIn & : & std\_logic\_vector\quad (cBusWidth - 1\quad downto 0);\\
 signal\quad busMasterDataOut & : & std\_logic\_vector\quad (cBusWidth - 1\quad downto 0);\\
 signal\quad statisticalInformationClear & : & std\_logic;\\
-signal\quad statisticalInformation & : & bit32X8Array;
+signal\quad statisticalInformation & : & std\_logic\_vector\quad (8*32-1\quad downto 0);
 \end{tabular}
 
 \vspace{8pt}
@@ -439,7 +442,7 @@ begin
 
 \vspace{8pt}
 M0 : RMAPTargetIP\\
-generic map ( gBusWidth => cBusWidth )\\
+generic map ( gBusWidth => cBusWidth, gLoopBack => 0 )\\
 port map (\\
 \begin{tabular}{@{\hspace{10mm}}lll@{}}
 clock & => & clock,\\
@@ -696,7 +699,9 @@ The interface signals of the SpaceWire RMAP Target IP are shown below.
 \vspace{-2mm}
 \sigtable{
 gBusWidth\newline\hspace*{4mm}(integer range 8 to 32) & I & Sets the bus width of the bus.\newline
-\hspace*{3mm}32 = 32-bit bus\newline\hspace*{3mm}16 = 16-bit bus\newline\hspace*{5mm}8 = 8-bit bus\\ \hline}
+\hspace*{3mm}32 = 32-bit bus\newline\hspace*{3mm}16 = 16-bit bus\newline\hspace*{5mm}8 = 8-bit bus\\ \hline
+gLoopBack\newline\hspace*{4mm}(integer range 0 to 1) & I & Passed to the LoopBack generic of the SpaceWire CODEC IP.\newline
+\hspace*{3mm}0 = normal operation (default)\newline\hspace*{3mm}1 = loopback test mode of the CODEC\\ \hline}
 
 \subsection{SpaceWire Control Signal}
 \vspace{-2mm}
@@ -765,15 +770,15 @@ errorStatus[7] & & Reserved, fixed ``0''\\ \hline}
 \vspace{-2mm}
 \sigtable{
 statisticalInformationClear & I & Inputting ``H'' clears the statistical information.\newline Inputting ``L'' starts counting.\\ \hline
-statisticalInformation 8*[31:0] & O & Statistical information\\ \hline
-statisticalInformation\newline\hspace*{2mm}0 [31:0] & & Accumulated number of EOPs sent by the Transmitter\\ \hline
-statisticalInformation\newline\hspace*{2mm}1 [31:0] & & Accumulated number of EOPs received by the Receiver\\ \hline
-statisticalInformation\newline\hspace*{2mm}2 [31:0] & & Accumulated number of EEPs sent by the Transmitter\\ \hline
-statisticalInformation\newline\hspace*{2mm}3 [31:0] & & Accumulated number of EEPs received by the Receiver\\ \hline
-statisticalInformation\newline\hspace*{2mm}4 [31:0] & & Accumulated number of N-Chars sent by the Transmitter\\ \hline
-statisticalInformation\newline\hspace*{2mm}5 [31:0] & & Accumulated number of N-Chars received by the Receiver\\ \hline
-statisticalInformation\newline\hspace*{2mm}6 [31:0] & & Accumulated number of link-ups of the link-up sequence\\ \hline
-statisticalInformation\newline\hspace*{2mm}7 [31:0] & & Accumulated number of link-downs of the link-up sequence\\ \hline}
+statisticalInformation [255:0] & O & Statistical information, eight 32-bit counters\\ \hline
+statisticalInformation\newline\hspace*{2mm}[31:0] & & Accumulated number of EOPs sent by the Transmitter\\ \hline
+statisticalInformation\newline\hspace*{2mm}[63:32] & & Accumulated number of EOPs received by the Receiver\\ \hline
+statisticalInformation\newline\hspace*{2mm}[95:64] & & Accumulated number of EEPs sent by the Transmitter\\ \hline
+statisticalInformation\newline\hspace*{2mm}[127:96] & & Accumulated number of EEPs received by the Receiver\\ \hline
+statisticalInformation\newline\hspace*{2mm}[159:128] & & Accumulated number of N-Chars sent by the Transmitter\\ \hline
+statisticalInformation\newline\hspace*{2mm}[191:160] & & Accumulated number of N-Chars received by the Receiver\\ \hline
+statisticalInformation\newline\hspace*{2mm}[223:192] & & Accumulated number of link-ups of the link-up sequence\\ \hline
+statisticalInformation\newline\hspace*{2mm}[255:224] & & Accumulated number of link-downs of the link-up sequence\\ \hline}
 \clearpage
 
 \subsection{RMAP Command Decode Information}
@@ -1071,8 +1076,9 @@ cRMAPCRCRevision & std\_logic & 1 & CRC revision\newline\hspace*{3mm}0 = Revisio
 % =============================================================================
 \section{File Structure}
 The file structure of the RMAP Target IP is shown below, in compile order. The
-SpaceWire CODEC IP (SpaceWireCODECIP, SpaceWireCODECIPPackage) is a separate product and
-is compiled first.
+SpaceWire CODEC IP (SpaceWireCODECIP, SpaceWireCODECIP\_100MHz release) is a separate
+product: it is used unmodified, works on its own, and is compiled first when the RMAP
+Target IP is added.
 
 \vspace{2pt}
 \begin{wide}\small
@@ -1087,8 +1093,8 @@ RMAPTargetIP.vhdl & RMAP Target IP top module\\ \hline
  & \\ \hline
 testbench/tb\_RMAPTargetIPPrimitives.vhdl & Self-checking testbench for the buffer FIFO and the CRC ROM\\ \hline
 testbench/tb\_RMAPTargetIP.vhdl & ECSS-E-ST-50-52C compliance testbench (section 15)\\ \hline
-testbench/tb\_SpaceWireCODECIP\_model.vhdl & Behavioural model of the SpaceWire CODEC FIFO interface (simulation only)\\ \hline
-testbench/tb\_SpaceWireCODECIPPackage.vhdl & Stand-in for SpaceWireCODECIPPackage (simulation only)\\ \hline
+testbench/tb\_RMAPTargetIP\_CODEC.vhdl & Integration testbench with the real SpaceWire CODEC IP over a SpaceWire link\\ \hline
+testbench/tb\_SpaceWireCODECIP\_model.vhdl & Behavioural model of the SpaceWire CODEC FIFO interface (simulation only; not together with the real CODEC)\\ \hline
 \end{tabularx}
 \end{wide}
 
@@ -1268,5 +1274,13 @@ reply address, CRCs and EOP/EEP), compares the whole target memory with a shadow
 after every test, and adds random bus wait states, transmit FIFO back-pressure, bus
 time-outs and user-side response delays. All 130 checks pass with 8-, 16- and 32-bit
 bus widths (ModelSim, Intel Starter Edition 20.1).
+
+The integration testbench testbench/tb\_RMAPTargetIP\_CODEC.vhdl connects the RMAP
+Target IP, with the unmodified SpaceWire CODEC IP inside, through the Data/Strobe lines
+to a second CODEC that acts as the initiator. The two nodes have unrelated clocks
+(100 Mbit/s and 80 Mbit/s). It checks link start; write, read and RMW transactions up
+to 2048 bytes, so flow control across the link is exercised; data CRC errors; reply
+address handling; time-code pass-through; and the statistics counters. All 26 checks
+pass with 8-, 16- and 32-bit bus widths.
 
 \end{document}

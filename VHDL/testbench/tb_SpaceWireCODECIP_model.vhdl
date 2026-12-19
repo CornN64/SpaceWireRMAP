@@ -1,8 +1,9 @@
 -------------------------------------------------------------------------------
 -- Behavioural stand-in for the external SpaceWireCODECIP, for simulation only.
 --
--- It has the same entity name and ports as the real CODEC, so RMAPTargetIP can
--- be simulated without the CODEC sources. Instead of serialising SpaceWire it
+-- It has the same entity name, generic and ports as the real CODEC
+-- (SpaceWireCODECIP_100MHz), so RMAPTargetIP can be simulated without the CODEC
+-- sources. Compile either this model or the real CODEC, never both. Instead of serialising SpaceWire it
 -- exposes the CODEC's FIFO interface to the testbench through the global
 -- signals in tb_RMAPCodecModelPackage:
 --   * receive side : the testbench pushes 9-bit N-Chars (bit 8 = control flag,
@@ -33,10 +34,10 @@ end package;
 library IEEE;
 use IEEE.STD_LOGIC_1164.all;
 use IEEE.NUMERIC_STD.all;
-use work.SpaceWireCODECIPPackage.all;
 use work.tb_RMAPCodecModelPackage.all;
 
 entity SpaceWireCODECIP is
+    generic (LoopBack : integer := 0);
     port (
         clock                       : in  std_logic;
         transmitClock               : in  std_logic;
@@ -45,8 +46,11 @@ entity SpaceWireCODECIP is
         transmitFIFOWriteEnable     : in  std_logic;
         transmitFIFODataIn          : in  std_logic_vector (8 downto 0);
         transmitFIFOFull            : out std_logic;
+        transmitFIFODataCount       : out std_logic_vector (5 downto 0);
         receiveFIFOReadEnable       : in  std_logic;
         receiveFIFODataOut          : out std_logic_vector (8 downto 0);
+        receiveFIFOFull             : out std_logic;
+        receiveFIFOEmpty            : out std_logic;
         receiveFIFODataCount        : out std_logic_vector (5 downto 0);
         tickIn                      : in  std_logic;
         timeIn                      : in  std_logic_vector (5 downto 0);
@@ -64,12 +68,12 @@ entity SpaceWireCODECIP is
         outstandingCount            : out std_logic_vector (5 downto 0);
         transmitActivity            : out std_logic;
         receiveActivity             : out std_logic;
-        spaceWireDataOut            : out std_logic;
-        spaceWireStrobeOut          : out std_logic;
-        spaceWireDataIn             : in  std_logic;
-        spaceWireStrobeIn           : in  std_logic;
-        statisticalInformationClear : in  std_logic;
-        statisticalInformation      : out bit32X8Array
+        dout                        : out std_logic;
+        sout                        : out std_logic;
+        din                         : in  std_logic;
+        sin                         : in  std_logic;
+        statisticalInformation      : out std_logic_vector (8*32-1 downto 0);
+        statisticalInformationClear : in  std_logic
         );
 end SpaceWireCODECIP;
 
@@ -125,8 +129,11 @@ begin
     outstandingCount       <= (others => '0');
     transmitActivity       <= '0';
     receiveActivity        <= '0';
-    spaceWireDataOut       <= '0';
-    spaceWireStrobeOut     <= '0';
-    statisticalInformation <= (others => (others => '0'));
+    dout                   <= '0';
+    sout                   <= '0';
+    statisticalInformation <= (others => '0');
+    transmitFIFODataCount  <= (others => '0');
+    receiveFIFOFull        <= '1' when count >= cDepth else '0';
+    receiveFIFOEmpty       <= '1' when count = 0 else '0';
 
 end model;

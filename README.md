@@ -34,9 +34,8 @@ or toolchain.
 
 ```
 Documents/
-  RMAPTargetIP_ver0.30_20140228.pdf     Original user manual (Japanese)
   RMAPTargetIP_ver0.40_EN.pdf           English manual, Ver.0.40 (this core), original layout
-  src/RMAPTargetIP_UserManual_EN.tex    LaTeX source of the English PDF (pdflatex, 2-3 runs)
+  src/RMAPTargetIP_UserManual_EN.tex    LaTeX source of the English PDF (see note below)
 VHDL/
   RMAPTargetIPPackage.vhdl            Constants (bus width, CRC revision) and state types
   RMAPTargetIP.vhdl                   Top level: CODEC + decoder + DMA controller
@@ -47,23 +46,46 @@ VHDL/
   testbench/
     tb_RMAPTargetIPPrimitives.vhdl    Self-checking testbench for the FIFO and CRC ROM
     tb_RMAPTargetIP.vhdl              RMAP protocol compliance testbench (ECSS-E-ST-50-52C)
+    tb_RMAPTargetIP_CODEC.vhdl        Integration testbench with the real CODEC over a SpaceWire link
     tb_SpaceWireCODECIP_model.vhdl    Behavioural CODEC FIFO model (simulation only)
-    tb_SpaceWireCODECIPPackage.vhdl   Stand-in for SpaceWireCODECIPPackage (simulation only)
 ```
 
-## External dependency: SpaceWire CODEC IP
+The manual source crops some figures from the original Japanese manual
+(`../RMAPTargetIP_ver0.30_20140228.pdf`), which is no longer in the tree. To rebuild the
+PDF, restore it next to `src/` first, e.g.
+`git show e6ba863:Documents/RMAPTargetIP_ver0.30_20140228.pdf > Documents/RMAPTargetIP_ver0.30_20140228.pdf`,
+then run `pdflatex` 2-3 times in `Documents/src`.
 
-`RMAPTargetIP.vhdl` instantiates **`SpaceWireCODECIP`**, and both the top level and the
-decoder use **`SpaceWireCODECIPPackage`** (for the `bit32X8Array` statistics type).
-These come from the separate *Open-source SpaceWire CODEC IP Core* by the same authors
-and are **not included in this repository**. Add the CODEC sources to your project
-before you compile the RMAP target.
+## SpaceWire CODEC IP (separate repository)
+
+The RMAP target sits on top of the *Open-source SpaceWire CODEC IP Core*
+(`SpaceWireCODECIP_100MHz`, entity `SpaceWireCODECIP`). The CODEC is **not included
+here and is used unmodified**:
+
+- **CODEC alone:** use the `SpaceWireCODECIP_100MHz` repository as it is. Nothing in it
+  depends on this repository.
+- **CODEC + RMAP target:** add the CODEC sources and the files of this repository to the
+  same library, and instantiate `RMAPTargetIP` instead of `SpaceWireCODECIP`.
+  `RMAPTargetIP` contains the CODEC and connects its FIFO interface to the RMAP decoder;
+  all other CODEC ports (link control and status, time codes, statistics) are brought
+  out unchanged. No CODEC package is needed.
+
+`RMAPTargetIP` declares the CODEC component port for port as in `SpaceWireCODECIP_100MHz`
+(`dout`/`sout`/`din`/`sin`, `statisticalInformation : std_logic_vector(8*32-1 downto 0)`,
+generic `LoopBack`). Its own ports keep the names `spaceWireDataIn`/`Out` and
+`spaceWireStrobeIn`/`Out`; its generic `gLoopBack` (default 0) is passed to `LoopBack`.
+`statisticalInformation` is the CODEC vector, MSB downto LSB: LinkDownCount,
+LinkUpCount, ReceiveByteCount, TransmitByteCount, ReceiveEEPCount, TransmitEEPCount,
+ReceiveEOPCount, TransmitEOPCount (32 bits each).
+
+The CODEC's link timers assume a 50 MHz system `clock` (constants in
+`SpaceWireCODECIP.vhdl`). Adjust them there if the RMAP bus clock is different.
 
 ## Compile order
 
 Compile all files into the `work` library, in this order:
 
-1. SpaceWire CODEC IP sources (including `SpaceWireCODECIPPackage`)
+1. SpaceWire CODEC IP sources (`SpaceWireCODECIP_100MHz/VHDL`, see its README for the order)
 2. `RMAPTargetIPPackage.vhdl`
 3. `RMAPTargetIPBufferFIFO8x2k.vhdl`
 4. `RMAPTargetIPCRCRom.vhdl`
@@ -201,11 +223,13 @@ mapping, header/data CRC errors, early EOP, EEP, too much data, verify buffer ov
 unused packet types, authorisation, alignment, RMW masks and lengths, Data Length 0,
 memory errors and back-to-back packets.
 
-Run from `VHDL/testbench` (VHDL-2008 for the testbench; the core is VHDL-93):
+Run from `VHDL/testbench` (VHDL-2008 for the testbench; the core is VHDL-93). The
+model has the same entity name as the real CODEC, so use a library without the CODEC
+sources:
 
 ```sh
 vlib work
-vcom -2008 tb_SpaceWireCODECIPPackage.vhdl ../RMAPTargetIPPackage.vhdl \
+vcom -2008 ../RMAPTargetIPPackage.vhdl \
      ../RMAPTargetIPBufferFIFO8x2k.vhdl ../RMAPTargetIPCRCRom.vhdl \
      ../RMAPTargetIPDecoder.vhdl ../RMAPTargetIPDMAController.vhdl \
      tb_SpaceWireCODECIP_model.vhdl ../RMAPTargetIP.vhdl tb_RMAPTargetIP.vhdl
@@ -223,6 +247,40 @@ state trace for a time window when debugging.
 | 32 bit    | 130    | 0      | 2    |
 | 16 bit    | 130    | 0      | 2    |
 | 8 bit     | 130    | 0      | 2    |
+
+### Integration with the real CODEC
+
+`VHDL/testbench/tb_RMAPTargetIP_CODEC.vhdl` connects `RMAPTargetIP`, with the unmodified
+CODEC inside, through the Data/Strobe lines to a second unmodified CODEC that acts as
+the RMAP initiator. The nodes have unrelated clocks (target 50/100/166 MHz, initiator
+50/80/150 MHz), so the link runs at 100 Mbit/s one way and 80 Mbit/s the other. The test
+checks:
+
+- link start;
+- write, read and RMW over the link, up to 2048 bytes (several times the 64-entry CODEC
+  FIFOs, so FCT/credit flow control runs in both directions);
+- data CRC errors on verified and unverified writes;
+- leading-zero stripping of the reply address;
+- time-code pass-through;
+- the statistics counters on `statisticalInformation`.
+
+Run from `VHDL/testbench`, with `CODEC` pointing to `SpaceWireCODECIP_100MHz/VHDL`:
+
+```sh
+vlib work
+vcom -93 $CODEC/SpaceWireCODECIPFIFO9x64.vhdl $CODEC/SpaceWireCODECIPSynchronizeOnePulse.vhdl \
+     $CODEC/SpaceWireCODECIPReceiverSynchronize.vhdl $CODEC/SpaceWireCODECIPTransmitter.vhdl \
+     $CODEC/SpaceWireCODECIPStateMachine.vhdl $CODEC/SpaceWireCODECIPTimer.vhdl \
+     $CODEC/SpaceWireCODECIPTimeCodeControl.vhdl $CODEC/SpaceWireCODECIPStatisticalInformationCount.vhdl \
+     $CODEC/SpaceWireCODECIPLinkInterface.vhdl $CODEC/SpaceWireCODECIP.vhdl \
+     ../RMAPTargetIPPackage.vhdl ../RMAPTargetIPBufferFIFO8x2k.vhdl ../RMAPTargetIPCRCRom.vhdl \
+     ../RMAPTargetIPDecoder.vhdl ../RMAPTargetIPDMAController.vhdl ../RMAPTargetIP.vhdl
+vcom -2008 tb_RMAPTargetIP_CODEC.vhdl
+vsim -c -ggBusWidth=32 tb_RMAPTargetIP_CODEC -do "run -all; quit -f"   # also 16 and 8
+```
+
+Result (ModelSim 20.1): 26 passed, 0 failed at 8, 16 and 32 bit. The CODEC's own
+testbenches (`sim/run_tests.do` in its repository) still pass, unchanged.
 
 Behaviour checked includes:
 
